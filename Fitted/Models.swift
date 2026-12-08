@@ -28,7 +28,8 @@ let defaultStyles = ["Casual", "Smart Casual", "Formal", "Athleisure", "Loungewe
 
 /// Built-in styles plus the user's own.
 func allStyles(_ custom: [CustomStyle]) -> [String] {
-    defaultStyles + custom.map(\.name).filter { !defaultStyles.contains($0) }
+    // Two phones can each add the same style name; show it once.
+    custom.map(\.name).reduce(into: defaultStyles) { if !$0.contains($1) { $0.append($1) } }
 }
 
 protocol SoftDeletable: AnyObject {
@@ -85,7 +86,7 @@ final class Item: SoftDeletable {
 }
 
 @Model
-final class CustomStyle {
+final class CustomStyle: SoftDeletable {
     @Attribute(.unique) var id: UUID
     var name: String
     var updatedAt: Date

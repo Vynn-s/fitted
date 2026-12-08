@@ -220,6 +220,7 @@
 				DEVELOPMENT_TEAM = J4P6AK3Z22;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Fitted-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Fitted;
 				INFOPLIST_KEY_NSCameraUsageDescription = "Fitted uses the camera to photograph your clothes.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Fitted uses your rough location to check today's weather.";
@@ -282,6 +283,7 @@
 				DEVELOPMENT_TEAM = J4P6AK3Z22;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Fitted-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Fitted;
 				INFOPLIST_KEY_NSCameraUsageDescription = "Fitted uses the camera to photograph your clothes.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Fitted uses your rough location to check today's weather.";

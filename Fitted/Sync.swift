@@ -8,13 +8,15 @@ let supabase = SupabaseClient(
     supabaseKey: "sb_publishable_1OiUmVlpVg0LM-1JFVTRQA_Kgv8z93i",
     options: .init(auth: .init(emitLocalSessionAsInitialSession: true))
 )
+/// Where the sign-in email's link sends you. Must be listed in Supabase → Authentication → URL Configuration.
+let signInRedirect = URL(string: "fitted://login-callback")!
 
 /// Backup and sync with Supabase. SwiftData stays the source of truth; signed out, this does nothing.
 @MainActor @Observable
 final class Sync {
     static let shared = Sync()
     private(set) var isRunning = false
-    private(set) var lastError: String?
+    var lastError: String?
 
     private let defaults = UserDefaults.standard
     /// Server time of the newest row pulled so far.

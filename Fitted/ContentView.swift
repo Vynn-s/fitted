@@ -1,3 +1,4 @@
+import Supabase
 import SwiftData
 import SwiftUI
 
@@ -11,6 +12,17 @@ struct ContentView: View {
             Tab("Closet", systemImage: "tshirt") { ClosetView() }
             Tab("Build", systemImage: "square.stack.3d.up") { BuildView() }
             Tab("Saved", systemImage: "bookmark") { SavedView() }
+        }
+        // The sign-in email's link opens the app here.
+        .onOpenURL { url in
+            Task {
+                do {
+                    try await supabase.auth.session(from: url)
+                    await Sync.shared.run(context)
+                } catch {
+                    Sync.shared.lastError = "Sign-in link didn't work: \(error.localizedDescription)"
+                }
+            }
         }
         // Sync on launch and whenever the app comes back to the front.
         .onChange(of: phase, initial: true) {

@@ -57,7 +57,6 @@ private struct AccountSection: View {
                 Button("Sign out", role: .destructive) {
                     Task {
                         try? await supabase.auth.signOut()
-                        self.userEmail = supabase.auth.currentUser?.email
                     }
                 }
             } else if !codeSent {
@@ -66,21 +65,20 @@ private struct AccountSection: View {
                     .keyboardType(.emailAddress)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
-                Button("Email me a code") {
+                Button("Email me a sign-in link") {
                     attempt {
-                        try await supabase.auth.signInWithOTP(email: trimmedEmail)
+                        try await supabase.auth.signInWithOTP(email: trimmedEmail, redirectTo: signInRedirect)
                         codeSent = true
                     }
                 }
                 .disabled(busy || !trimmedEmail.contains("@"))
             } else {
-                TextField("Code from the email", text: $code)
+                TextField("Code (if the email has one)", text: $code)
                     .textContentType(.oneTimeCode)
                     .keyboardType(.numberPad)
                 Button("Sign in") {
                     attempt {
                         try await supabase.auth.verifyOTP(email: trimmedEmail, token: code, type: .email)
-                        userEmail = supabase.auth.currentUser?.email
                         codeSent = false
                         code = ""
                         await sync.run(context)
@@ -94,6 +92,13 @@ private struct AccountSection: View {
         } footer: {
             Text(footer)
         }
+        // Covers the email link, the code, sign-out, and a sign-in kept from before a reinstall.
+        .task {
+            for await (_, session) in supabase.auth.authStateChanges {
+                userEmail = session?.user.email
+                if session != nil { codeSent = false }
+            }
+        }
     }
 
     private var trimmedEmail: String { email.trimmingCharacters(in: .whitespaces).lowercased() }
@@ -101,7 +106,7 @@ private struct AccountSection: View {
     private var footer: String {
         if let message = error ?? sync.lastError { return message }
         if userEmail == nil {
-            return codeSent ? "Check \(trimmedEmail) for a code." : "Optional. Sign in to back up your closet and get it back on a new phone."
+            return codeSent ? "Open the email to \(trimmedEmail) on this phone and tap Sign in. If it has a code instead, type it above." : "Optional. Sign in to back up your closet and get it back on a new phone."
         }
         if lastSync == 0 { return "Not synced yet." }
         return "Last synced \(Date(timeIntervalSince1970: lastSync).formatted(.relative(presentation: .named)))."

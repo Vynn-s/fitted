@@ -1,0 +1,153 @@
+import Foundation
+import SwiftData
+
+enum ClothingCategory: String, CaseIterable, Identifiable {
+    case top, bottom, onePiece, outerwear, shoes, accessory
+
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .top: "Top"
+        case .bottom: "Bottom"
+        case .onePiece: "One-piece"
+        case .outerwear: "Outerwear"
+        case .shoes: "Shoes"
+        case .accessory: "Accessory"
+        }
+    }
+}
+
+enum Warmth: String, CaseIterable, Identifiable {
+    case light, mid, heavy
+
+    var id: String { rawValue }
+    var title: String { rawValue.capitalized }
+}
+
+let defaultStyles = ["Casual", "Smart Casual", "Formal", "Athleisure", "Loungewear", "Streetwear"]
+
+/// Built-in styles plus the user's own.
+func allStyles(_ custom: [CustomStyle]) -> [String] {
+    defaultStyles + custom.map(\.name).filter { !defaultStyles.contains($0) }
+}
+
+protocol SoftDeletable: AnyObject {
+    var updatedAt: Date { get set }
+    var deletedAt: Date? { get set }
+    var isDirty: Bool { get set }
+}
+
+extension SoftDeletable {
+    /// Keeps the row, so the deletion can sync later.
+    func softDelete() {
+        deletedAt = .now
+        updatedAt = .now
+        isDirty = true
+    }
+}
+
+// Every synced record carries id / updatedAt / deletedAt / isDirty so M4 sync needs no migration.
+@Model
+final class Item: SoftDeletable {
+    @Attribute(.unique) var id: UUID
+    var imageFile: String
+    var category: String // ClothingCategory.rawValue
+    var colorHex: String
+    var isNeutral: Bool
+    var styles: [String]
+    var warmth: String // Warmth.rawValue
+    var name: String?
+    var brand: String?
+    var pricePaid: Double?
+    var notes: String?
+    var createdAt: Date
+    var updatedAt: Date
+    var deletedAt: Date?
+    var isDirty: Bool
+
+    init(id: UUID, imageFile: String, category: ClothingCategory, colorHex: String, isNeutral: Bool,
+         styles: [String], warmth: Warmth) {
+        self.id = id
+        self.imageFile = imageFile
+        self.category = category.rawValue
+        self.colorHex = colorHex
+        self.isNeutral = isNeutral
+        self.styles = styles
+        self.warmth = warmth.rawValue
+        self.createdAt = .now
+        self.updatedAt = .now
+        self.isDirty = true
+    }
+
+    var categoryValue: ClothingCategory { ClothingCategory(rawValue: category) ?? .top }
+    var warmthValue: Warmth { Warmth(rawValue: warmth) ?? .mid }
+    var label: String { name ?? "\(ColorInfo.name(colorHex)) \(categoryValue.title)" }
+}
+
+@Model
+final class CustomStyle {
+    @Attribute(.unique) var id: UUID
+    var name: String
+    var updatedAt: Date
+    var deletedAt: Date?
+    var isDirty: Bool
+
+    init(name: String) {
+        self.id = UUID()
+        self.name = name
+        self.updatedAt = .now
+        self.isDirty = true
+    }
+}
+
+@Model
+final class Outfit: SoftDeletable {
+    @Attribute(.unique) var id: UUID
+    var itemIDs: [UUID]
+    var style: String?
+    var renderFile: String? // AI picture of the outfit worn, in ImageStore
+    var savedAt: Date
+    var updatedAt: Date
+    var deletedAt: Date?
+    var isDirty: Bool
+
+    init(itemIDs: [UUID]) {
+        self.id = UUID()
+        self.itemIDs = itemIDs
+        self.savedAt = .now
+        self.updatedAt = .now
+        self.isDirty = true
+    }
+
+    /// Shoes plus either a one-piece or a top and bottom.
+    static func isComplete(_ categories: Set<ClothingCategory>) -> Bool {
+        categories.contains(.shoes) && (categories.contains(.onePiece) || categories.isSuperset(of: [.top, .bottom]))
+    }
+
+    #if DEBUG
+    static func selfCheck() {
+        assert(isComplete([.top, .bottom, .shoes]))
+        assert(isComplete([.onePiece, .shoes, .outerwear]))
+        assert(!isComplete([.top, .bottom]))
+        assert(!isComplete([.top, .shoes, .accessory]))
+    }
+    #endif
+}
+
+@Model
+final class WearLog: SoftDeletable {
+    @Attribute(.unique) var id: UUID
+    var itemIDs: [UUID]
+    var wornOn: Date
+    var updatedAt: Date
+    var deletedAt: Date?
+    var isDirty: Bool
+
+    init(itemIDs: [UUID]) {
+        self.id = UUID()
+        self.itemIDs = itemIDs
+        self.wornOn = .now
+        self.updatedAt = .now
+        self.isDirty = true
+    }
+}

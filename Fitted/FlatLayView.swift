@@ -3,6 +3,7 @@ import SwiftUI
 /// Cut-outs arranged like a styled flat-lay on a fixed 3:4 canvas, so pieces keep their proportions.
 struct FlatLayView: View {
     let items: [Item]
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         GeometryReader { geo in
@@ -17,9 +18,12 @@ struct FlatLayView: View {
                                alignment: Self.alignment(item.categoryValue))
                         .position(x: box.midX * geo.size.width, y: box.midY * geo.size.height)
                         .zIndex(Self.layer(item.categoryValue))
+                        .transition(reduceMotion ? .opacity : .scale(scale: 0.8).combined(with: .opacity))
                 }
             }
         }
+        // A piece springs into its spot when it's added, and fades when it's taken off.
+        .animation(reduceMotion ? .easeInOut(duration: 0.2) : .bouncy(duration: 0.4), value: items.map(\.id))
         .aspectRatio(3 / 4, contentMode: .fit)
         .frame(maxWidth: .infinity)
         .accessibilityElement()

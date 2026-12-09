@@ -15,25 +15,41 @@ struct AddItemView: View {
     @State private var processing = false
     @State private var failed = false
     @State private var result: CutoutResult?
+    @State private var preview: UIImage? // the photo being cut out, shown under the scan
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var link = ""
     @State private var title: String?
     @State private var linkFailed = false
 
     var body: some View {
         NavigationStack {
-            if let result {
-                ItemEditor(cutout: result, wishlist: wishlist, link: link, name: title)
-            } else {
-                chooser
+            Group {
+                if let result {
+                    ItemEditor(cutout: result, wishlist: wishlist, link: link, name: title)
+                } else {
+                    chooser
+                }
             }
+            .transition(reduceMotion ? AnyTransition.opacity : AnyTransition(.blurReplace))
         }
+        .haptic(.success, trigger: result != nil)
+        .haptic(.error, trigger: failed)
     }
 
     private var chooser: some View {
         VStack(spacing: 16) {
             Spacer()
-            if processing {
-                ProgressView("Removing background…")
+            if processing, let preview {
+                Image(uiImage: preview)
+                    .resizable()
+                    .scaledToFit()
+                    .overlay { ScanLine() }
+                    .clipShape(.rect(cornerRadius: 16))
+                    .frame(maxHeight: 380)
+                    .accessibilityHidden(true)
+                Text("Removing background…").foregroundStyle(.secondary)
+            } else if processing {
+                ProgressView("Getting picture…")
             } else if wishlist {
                 Image(systemName: "bag")
                     .font(.system(size: 56))
@@ -140,14 +156,40 @@ struct AddItemView: View {
     private func process(_ data: Data) async {
         processing = true
         failed = false
+        preview = UIImage(data: data)?.preparingThumbnail(of: CGSize(width: 900, height: 900))
         let output = await Task.detached(priority: .userInitiated) { Cutout.process(data) }.value
         processing = false
+        preview = nil
         failed = output == nil
         if let onPhoto, let output {
             onPhoto(output)
             dismiss()
         } else {
-            result = output
+            withAnimation(reduceMotion ? .easeInOut(duration: 0.25) : .smooth(duration: 0.5)) { result = output }
+        }
+    }
+}
+
+/// A soft light band passing over the photo while Vision works. With Reduce Motion, a gentle glow instead.
+private struct ScanLine: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var on = false
+
+    var body: some View {
+        GeometryReader { geo in
+            if reduceMotion {
+                Color.white.opacity(on ? 0.3 : 0.05)
+            } else {
+                LinearGradient(colors: [.clear, .white.opacity(0.6), .clear], startPoint: .top, endPoint: .bottom)
+                    .frame(height: geo.size.height * 0.35)
+                    .offset(y: on ? geo.size.height : -geo.size.height * 0.35)
+            }
+        }
+        .allowsHitTesting(false)
+        .onAppear {
+            let pass = reduceMotion ? Animation.easeInOut(duration: 1).repeatForever(autoreverses: true)
+                                    : .easeInOut(duration: 1.4).repeatForever(autoreverses: false)
+            withAnimation(pass) { on = true }
         }
     }
 }

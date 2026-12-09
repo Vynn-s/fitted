@@ -9,6 +9,7 @@ struct TodayView: View {
     @Query(filter: #Predicate<CustomStyle> { $0.deletedAt == nil }, sort: \CustomStyle.name)
     private var customStyles: [CustomStyle]
     @Query(filter: #Predicate<WearLog> { $0.deletedAt == nil }) private var logs: [WearLog]
+    @Query(filter: #Predicate<PlannedDay> { $0.deletedAt == nil }) private var plans: [PlannedDay]
 
     @AppStorage("todayStyle") private var style = "Casual"
     @AppStorage("city") private var city = ""
@@ -23,6 +24,7 @@ struct TodayView: View {
     @State private var locks: Set<UUID> = []
     @State private var high: Double?
     @State private var showSettings = false
+    @State private var showPlan = false
     @State private var wears = 0 // haptic triggers
 
     private var day: String { TodaySnapshot.today() } // local date, so the new day starts at midnight
@@ -44,6 +46,9 @@ struct TodayView: View {
                     } else if !outfits.isEmpty {
                         Text("Tap a piece to keep it, then shuffle the rest.")
                     }
+                }
+                if let plannedPieces {
+                    Section { card(plannedPieces, number: 0, planned: true) }
                 }
                 ForEach(outfits.indices, id: \.self) { index in
                     Section {
@@ -68,18 +73,22 @@ struct TodayView: View {
                     Button("Settings", systemImage: "gearshape") { showSettings = true }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
+                    Button("Plan the Week", systemImage: "calendar") { showPlan = true }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
                     Button("Shuffle", systemImage: "shuffle", action: shuffle)
                 }
             }
             .sheet(isPresented: $showSettings) { SettingsView() }
+            .sheet(isPresented: $showPlan) { PlanWeekView() }
             .haptic(.selection, trigger: shuffles)
             .haptic(.selection, trigger: style)
             .haptic(.impact(flexibility: .rigid), trigger: locks)
             .haptic(.success, trigger: wears)
             .task(id: "\(day)|\(city)|\(scenePhase == .active)") { high = await Weather.todayHigh(city: city) }
             .onChange(of: key, initial: true) { if key != shownKey { shuffle() } }
-            .onChange(of: "\(outfits.first?.map(\.id) ?? [])|\(firstWorn)|\(high ?? -999)", initial: true) {
-                WidgetSync.publish(outfits.first ?? [], style: style, weather: high.map(temperature), worn: firstWorn)
+            .onChange(of: "\(firstLook?.map(\.id) ?? [])|\(firstWorn)|\(high ?? -999)", initial: true) {
+                WidgetSync.publish(firstLook ?? [], style: style, weather: high.map(temperature), worn: firstWorn)
             }
         }
     }
@@ -93,8 +102,14 @@ struct TodayView: View {
         Measurement(value: celsius, unit: UnitTemperature.celsius).formatted(.measurement(width: .abbreviated, usage: .weather))
     }
 
+    /// Today's plan, or nil when there is none or one of its pieces was deleted.
+    private var plannedPieces: [Item]? { PlannedDay.current(plans, day: day)?.pieces(from: items) }
+
+    /// What the widget shows: the plan first, otherwise Look 1.
+    private var firstLook: [Item]? { plannedPieces ?? outfits.first }
+
     private var firstWorn: Bool {
-        guard let ids = outfits.first.map({ Set($0.map(\.id)) }) else { return false }
+        guard let ids = firstLook.map({ Set($0.map(\.id)) }) else { return false }
         return logs.contains { Calendar.current.isDateInToday($0.wornOn) && Set($0.itemIDs) == ids }
     }
 
@@ -141,13 +156,19 @@ struct TodayView: View {
     }
 
     @ViewBuilder
-    private func card(_ pieces: [Item], number: Int) -> some View {
+    private func card(_ pieces: [Item], number: Int, planned: Bool = false) -> some View {
         let ids = pieces.map(\.id)
         let worn = logs.contains { Calendar.current.isDateInToday($0.wornOn) && Set($0.itemIDs) == Set(ids) }
-        Text("Look \(number) \(Text("of \(outfits.count)").foregroundStyle(.tertiary))")
-            .font(.lookNumber)
-            .accessibilityLabel("Look \(number) of \(outfits.count)")
-            .listRowSeparator(.hidden)
+        Group {
+            if planned {
+                Text("Your Plan")
+            } else {
+                Text("Look \(number) \(Text("of \(outfits.count)").foregroundStyle(.tertiary))")
+                    .accessibilityLabel("Look \(number) of \(outfits.count)")
+            }
+        }
+        .font(.lookNumber)
+        .listRowSeparator(.hidden)
         FlatLayView(items: pieces).frame(height: 320)
             .id(ids)
             .transition(reduceMotion ? AnyTransition.opacity : AnyTransition(.blurReplace))

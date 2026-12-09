@@ -176,6 +176,38 @@ final class WearLog: SoftDeletable {
     }
 }
 
+/// The outfit picked ahead for one day. `day` is the local date, e.g. "2026-12-15".
+@Model
+final class PlannedDay: SoftDeletable {
+    @Attribute(.unique) var id: UUID
+    var day: String
+    var itemIDs: [UUID]
+    var style: String?
+    var updatedAt: Date
+    var deletedAt: Date?
+    var isDirty: Bool
+
+    init(day: String, itemIDs: [UUID], style: String?) {
+        self.id = UUID()
+        self.day = day
+        self.itemIDs = itemIDs
+        self.style = style
+        self.updatedAt = .now
+        self.isDirty = true
+    }
+
+    /// The plan for `day`. Two phones planning the same day both sync, so the newest one wins.
+    static func current(_ plans: [PlannedDay], day: String) -> PlannedDay? {
+        plans.filter { $0.day == day && $0.deletedAt == nil }.max { $0.updatedAt < $1.updatedAt }
+    }
+
+    /// The plan's pieces, or nil if any of them has since been deleted.
+    func pieces(from items: [Item]) -> [Item]? {
+        let found = itemIDs.compactMap { id in items.first { $0.id == id } }
+        return found.count == itemIDs.count && !found.isEmpty ? found : nil
+    }
+}
+
 /// An outfit photo imported from Photos, tagged by style. Not part of the closet.
 @Model
 final class Inspiration: SoftDeletable {

@@ -1,29 +1,37 @@
 import CoreLocation
 
-/// Today's "feels like" high in °C from Open-Meteo (free, no key), fetched once per day and city.
+/// "Feels like" highs in °C from Open-Meteo (free, no key), fetched once per day and city.
 enum Weather {
     /// `city` empty means use the phone's location. Nil when there is no location, city or network.
     static func todayHigh(city: String) async -> Double? {
-        let city = city.trimmingCharacters(in: .whitespaces)
-        let key = "\(Date.now.formatted(.iso8601.year().month().day()))|\(city)"
-        let defaults = UserDefaults.standard
-        if defaults.string(forKey: "weatherKey") == key { return defaults.double(forKey: "weatherHigh") }
+        await weekHighs(city: city)[TodaySnapshot.today()]
+    }
 
-        guard let place = city.isEmpty ? await currentPlace() : await place(named: city) else { return nil }
+    /// The next 7 days' highs, keyed by local date ("2026-12-15"). Empty without location, city or network.
+    static func weekHighs(city: String) async -> [String: Double] {
+        let city = city.trimmingCharacters(in: .whitespaces)
+        let key = "\(TodaySnapshot.today())|\(city)"
+        let defaults = UserDefaults.standard
+        if defaults.string(forKey: "weekWeatherKey") == key,
+           let saved = defaults.dictionary(forKey: "weekWeather") as? [String: Double] { return saved }
+
+        guard let place = city.isEmpty ? await currentPlace() : await place(named: city) else { return [:] }
         struct Forecast: Decodable {
-            struct Daily: Decodable { let apparent_temperature_max: [Double?] }
+            struct Daily: Decodable { let time: [String]; let apparent_temperature_max: [Double?] }
             let daily: Daily
         }
         // Rounded to about 10 km: enough for weather, without sending an exact position.
         let forecast: Forecast? = await get("https://api.open-meteo.com/v1/forecast", [
             "latitude": String(format: "%.1f", place.latitude),
             "longitude": String(format: "%.1f", place.longitude),
-            "daily": "apparent_temperature_max", "timezone": "auto", "forecast_days": "1",
+            "daily": "apparent_temperature_max", "timezone": "auto", "forecast_days": "7",
         ])
-        guard let high = forecast?.daily.apparent_temperature_max.first ?? nil else { return nil }
-        defaults.set(key, forKey: "weatherKey")
-        defaults.set(high, forKey: "weatherHigh")
-        return high
+        guard let daily = forecast?.daily else { return [:] }
+        var highs: [String: Double] = [:]
+        for (day, high) in zip(daily.time, daily.apparent_temperature_max) { highs[day] = high }
+        defaults.set(key, forKey: "weekWeatherKey")
+        defaults.set(highs, forKey: "weekWeather")
+        return highs
     }
 
     private static func currentPlace() async -> CLLocationCoordinate2D? {

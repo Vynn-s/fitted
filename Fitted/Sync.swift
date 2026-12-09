@@ -57,6 +57,7 @@ final class Sync {
         let logs = try context.fetch(FetchDescriptor<WearLog>(predicate: #Predicate { $0.isDirty }))
         let styles = try context.fetch(FetchDescriptor<CustomStyle>(predicate: #Predicate { $0.isDirty }))
         let inspirations = try context.fetch(FetchDescriptor<Inspiration>(predicate: #Predicate { $0.isDirty }))
+        let plans = try context.fetch(FetchDescriptor<PlannedDay>(predicate: #Predicate { $0.isDirty }))
 
         // Photos first, so a row never points at a photo the server doesn't have.
         for item in items where item.deletedAt == nil { try await upload(item.imageFile, folder: folder) }
@@ -70,6 +71,7 @@ final class Sync {
         try await upsert("wear_logs", logs, WearLogRow.init)
         try await upsert("custom_styles", styles, StyleRow.init)
         try await upsert("inspirations", inspirations, InspirationRow.init)
+        try await upsert("planned_days", plans, PlanRow.init) // last: before its table exists, only plans fail
 
         // shortcut: the old photo of an edited item stays in storage; add cleanup if storage nears the 1 GB limit.
         let gone = (items.filter { $0.deletedAt != nil }.map(\.imageFile)
@@ -160,8 +162,21 @@ final class Sync {
             if photo.deletedAt != nil { ImageStore.delete(photo.imageFile) }
         }
 
+        let plans: [PlanRow] = try await fetch("planned_days", since: since)
+        for row in plans {
+            let local = try context.fetch(FetchDescriptor<PlannedDay>(predicate: #Predicate { $0.id == row.id })).first
+            guard Sync.remoteWins(row.updatedAt, over: local?.updatedAt) else { continue }
+            let plan = local ?? {
+                let new = PlannedDay(day: row.day, itemIDs: [], style: nil)
+                new.id = row.id
+                context.insert(new)
+                return new
+            }()
+            row.apply(to: plan)
+        }
+
         for date in items.map(\.syncedAt) + outfits.map(\.syncedAt) + logs.map(\.syncedAt) + styles.map(\.syncedAt)
-            + inspirations.map(\.syncedAt) {
+            + inspirations.map(\.syncedAt) + plans.map(\.syncedAt) {
             newest = max(newest, date)
         }
         if context.hasChanges { try context.save() }
@@ -364,6 +379,37 @@ struct InspirationRow: Codable, Sendable {
 
     func apply(to m: Inspiration) {
         m.imageFile = imageFile; m.styles = styles; m.createdAt = createdAt
+        m.updatedAt = updatedAt; m.deletedAt = deletedAt; m.isDirty = false
+    }
+}
+
+struct PlanRow: Codable, Sendable {
+    var id: UUID
+    var day: String
+    var itemIDs: [UUID]
+    var style: String?
+    var updatedAt: Date
+    var deletedAt: Date?
+    var syncedAt: Date = .distantPast
+
+    enum CodingKeys: String, CodingKey {
+        case id, day, style
+        case itemIDs = "item_ids", updatedAt = "updated_at", deletedAt = "deleted_at", syncedAt = "synced_at"
+    }
+
+    init(_ m: PlannedDay) {
+        id = m.id; day = m.day; itemIDs = m.itemIDs; style = m.style; updatedAt = m.updatedAt; deletedAt = m.deletedAt
+    }
+
+    func encode(to encoder: any Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id); try c.encode(day, forKey: .day); try c.encode(itemIDs, forKey: .itemIDs)
+        try c.encode(style, forKey: .style); try c.encode(updatedAt, forKey: .updatedAt)
+        try c.encode(deletedAt, forKey: .deletedAt)
+    }
+
+    func apply(to m: PlannedDay) {
+        m.day = day; m.itemIDs = itemIDs; m.style = style
         m.updatedAt = updatedAt; m.deletedAt = deletedAt; m.isDirty = false
     }
 }

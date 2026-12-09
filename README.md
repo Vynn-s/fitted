@@ -56,3 +56,7 @@ Good to know:
 SwiftUI and SwiftData, no other frameworks apart from Supabase. Vision removes photo backgrounds on the phone, Core Image finds each item's color, and [Open-Meteo](https://open-meteo.com) provides the weather (no key needed). See [SPEC.md](SPEC.md) for what the app does and [PLAN.md](PLAN.md) for how it was built.
 
 Run the tests in Xcode with **Product → Test** (⌘U).
+
+## License
+
+MIT. See [LICENSE](LICENSE).

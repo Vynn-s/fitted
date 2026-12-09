@@ -235,6 +235,7 @@ struct ItemEditor: View {
                 Button("Save", action: save).disabled(draft.styles.isEmpty)
             }
         }
+        .haptic(.warning, trigger: confirmDelete) { !$0 && $1 }
         .confirmationDialog("Delete this item?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Delete", role: .destructive, action: delete)
         }

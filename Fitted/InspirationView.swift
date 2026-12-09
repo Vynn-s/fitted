@@ -171,6 +171,7 @@ private struct InspirationDetail: View {
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
             }
+            .haptic(.warning, trigger: confirmDelete) { !$0 && $1 }
             .confirmationDialog("Delete this photo?", isPresented: $confirmDelete, titleVisibility: .visible) {
                 Button("Delete", role: .destructive) {
                     photo.softDelete()

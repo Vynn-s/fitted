@@ -152,7 +152,7 @@ struct TodayView: View {
                         .overlay(alignment: .topTrailing) {
                             if locked {
                                 Image(systemName: "lock.fill").font(.caption).padding(4)
-                                    .transition(.symbolEffect(.drawOn))
+                                    .transition(reduceMotion ? AnyTransition.opacity : AnyTransition(.symbolEffect(.drawOn)))
                             }
                         }
                         .overlay {

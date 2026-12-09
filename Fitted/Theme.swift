@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// The lookbook look: black-and-white pages, a serif look title, rounded ink buttons.
+/// The lookbook look: black-and-white pages, a bold look title in the app's own font, rounded ink buttons.
 extension Font {
-    static let lookNumber = Font.system(.title, design: .serif, weight: .semibold)
+    static let lookNumber = Font.system(.title, weight: .bold)
 }
 
 extension View {

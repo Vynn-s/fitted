@@ -1,27 +1,19 @@
-import AVFoundation
+import AudioToolbox
 import SwiftUI
 
-/// Short sounds made for Fitted (Sounds/*.caf). Quiet, and silent when the phone is on silent.
-enum Sound: String, CaseIterable {
-    case tick // shuffle, picking a style
-    case lock // keeping or adding a piece
-    case done // an outfit worn or completed
-
-    var url: URL? { Bundle.main.url(forResource: rawValue, withExtension: "caf") }
-
-    @MainActor func play() {
-        guard UserDefaults.standard.object(forKey: "sounds") as? Bool ?? true, let url else { return }
-        if Self.players.isEmpty {
-            // .ambient obeys the silent switch and mixes with music instead of stopping it.
-            try? AVAudioSession.sharedInstance().setCategory(.ambient)
+/// Apple's own "done" chime (the Apple Pay one), for the big buttons only.
+/// System sounds follow the silent switch, so it stays quiet on silent.
+enum Sound {
+    @MainActor static func done() {
+        guard UserDefaults.standard.object(forKey: "sounds") as? Bool ?? true else { return }
+        if id == 0 {
+            let url = URL(fileURLWithPath: "/System/Library/Audio/UISounds/payment_success.caf")
+            AudioServicesCreateSystemSoundID(url as CFURL, &id)
         }
-        let player = Self.players[self] ?? (try? AVAudioPlayer(contentsOf: url))
-        Self.players[self] = player
-        player?.currentTime = 0
-        player?.play()
+        AudioServicesPlaySystemSound(id)
     }
 
-    @MainActor private static var players: [Sound: AVAudioPlayer] = [:]
+    @MainActor private static var id: SystemSoundID = 0
 }
 
 extension View {

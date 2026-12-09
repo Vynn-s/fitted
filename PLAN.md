@@ -143,7 +143,7 @@ Order: **cost per wear → wishlist → AI suggestions → inspiration.** Each m
 - Reading prices from store pages, share extension, sending photos to the AI.
 
 ## v3: look and feel (M10–M12)
-Look chosen in December 2026: **Lookbook on the standard iOS base**. Black and white, a heavy condensed "LOOK 1 / 3" number, style names in small spaced capitals, outfits laid out on a light grey panel, and one accent colour (red by default) for what's selected. Tabs, lists and buttons stay standard iPhone. More design changes can come later.
+Look chosen in December 2026: **Lookbook on the standard iOS base**. Black and white, a bold "Look 1 of 3" title in the standard iPhone font, rounded black buttons, Apple's own chime on the big buttons only, outfits laid out on a light grey panel, and one accent colour (red by default) for what's selected. Tabs, lists and buttons stay standard iPhone. More design changes can come later.
 
 ### M10 — Look, sounds and haptics
 - Today in the lookbook style, with animated shuffles and a black "Wearing This" bar.

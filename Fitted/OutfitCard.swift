@@ -54,7 +54,7 @@ struct OutfitCard: View {
                     Button {
                         context.insert(WearLog(itemIDs: outfit.itemIDs))
                         wears += 1
-                        Sound.done.play()
+                        Sound.done()
                     } label: {
                         Label(worn ? "Worn Today" : "Wearing This", systemImage: worn ? "checkmark" : "hanger")
                             .contentTransition(.symbolEffect(.replace))

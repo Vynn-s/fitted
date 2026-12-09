@@ -8,6 +8,8 @@ import UniformTypeIdentifiers
 struct AddItemView: View {
     var onPhoto: ((CutoutResult) -> Void)?
     var wishlist = false
+    var initialData: Data? // shared from another app: starts the cut-out straight away
+    var initialLink: String?
 
     @Environment(\.dismiss) private var dismiss
     @State private var photo: PhotosPickerItem?
@@ -20,6 +22,7 @@ struct AddItemView: View {
     @State private var link = ""
     @State private var title: String?
     @State private var linkFailed = false
+    @State private var started = false
 
     var body: some View {
         NavigationStack {
@@ -31,6 +34,12 @@ struct AddItemView: View {
                 }
             }
             .transition(reduceMotion ? AnyTransition.opacity : AnyTransition(.blurReplace))
+        }
+        .task {
+            guard !started else { return }
+            started = true
+            if let initialLink { link = initialLink }
+            if let initialData { await process(initialData) } else if initialLink != nil { await fetchLink() }
         }
         .haptic(.success, trigger: result != nil)
         .haptic(.error, trigger: failed)
@@ -83,6 +92,11 @@ struct AddItemView: View {
                 Text("Lay the item flat on a plain surface with good light.")
                     .multilineTextAlignment(.center)
                     .foregroundStyle(.secondary)
+                if linkFailed {
+                    Text("Couldn't get a picture from that link. Share a photo of the item instead.")
+                        .multilineTextAlignment(.center)
+                        .foregroundStyle(.red)
+                }
                 if failed {
                     Text("Couldn't read that photo. Try another one.")
                         .foregroundStyle(.red)

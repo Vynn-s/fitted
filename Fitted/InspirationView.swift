@@ -112,17 +112,26 @@ struct InspirationView: View {
         failed = 0
         for item in items {
             defer { importing -= 1 }
-            let id = UUID()
-            // Shrinking a full photo is slow, so it runs off the main thread.
             guard let data = try? await item.loadTransferable(type: Data.self),
-                  let jpeg = await Task.detached(priority: .userInitiated, operation: { ImageStore.jpeg(data) }).value,
-                  let file = try? ImageStore.save(jpeg, id: id, ext: "jpg")
+                  await Inspiration.add(data, to: context)
             else {
                 failed += 1
                 continue
             }
-            context.insert(Inspiration(id: id, imageFile: file))
         }
+    }
+}
+
+extension Inspiration {
+    /// Saves a photo as a new inspiration. False if the photo can't be read.
+    @MainActor static func add(_ data: Data, to context: ModelContext) async -> Bool {
+        let id = UUID()
+        // Shrinking a full photo is slow, so it runs off the main thread.
+        guard let jpeg = await Task.detached(priority: .userInitiated, operation: { ImageStore.jpeg(data) }).value,
+              let file = try? ImageStore.save(jpeg, id: id, ext: "jpg")
+        else { return false }
+        context.insert(Inspiration(id: id, imageFile: file))
+        return true
     }
 }
 

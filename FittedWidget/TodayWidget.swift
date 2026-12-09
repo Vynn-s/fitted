@@ -11,6 +11,7 @@ struct TodayWidget: Widget {
         StaticConfiguration(kind: "Today", provider: Provider()) { entry in
             TodayWidgetView(entry: entry)
                 .containerBackground(Color(.systemGray6), for: .widget)
+                .widgetURL(URL(string: "fitted://today"))
         }
         .configurationDisplayName("Today's Outfit")
         .description("The first look from Fitted's Today tab.")

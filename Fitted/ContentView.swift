@@ -31,6 +31,7 @@ struct ContentView: View {
         }
         // The sign-in email's link opens the app here.
         .onOpenURL { url in
+            if url.host == "today" { tab = 0; return } // tapped the Home Screen widget
             Task {
                 do {
                     try await supabase.auth.session(from: url)

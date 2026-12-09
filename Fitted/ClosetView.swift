@@ -66,10 +66,10 @@ struct ClosetView: View {
         NavigationStack {
             Group {
                 if shown.isEmpty, showWishlist {
-                    ContentUnavailableView("Your wishlist is empty", systemImage: "bag",
+                    ContentUnavailableView("No wishlist items yet", systemImage: "bag",
                                            description: Text("Tap + to paste a store link or add a screenshot."))
                 } else if shown.isEmpty {
-                    ContentUnavailableView("Your closet is empty", systemImage: "tshirt",
+                    ContentUnavailableView("No clothes yet", systemImage: "tshirt",
                                            description: Text("Tap + to photograph your first item."))
                 } else if filtered.isEmpty, !isFiltering {
                     ContentUnavailableView("Everything is over budget", systemImage: "bag",

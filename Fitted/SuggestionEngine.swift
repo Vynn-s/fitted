@@ -14,6 +14,17 @@ enum SuggestionEngine {
         }.flatMap(\.itemIDs))
     }
 
+    /// Closet items that could share an outfit with this piece: another slot, a shared style,
+    /// and at most one bold color between the two.
+    static func goesWith(category: ClothingCategory, isNeutral: Bool, styles: some Collection<String>,
+                         closet: [Item]) -> Int {
+        closet.count { other in
+            let pair: Set = [category, other.categoryValue]
+            return pair.count == 2 && pair != [.onePiece, .top] && pair != [.onePiece, .bottom]
+                && (isNeutral || other.isNeutral) && other.styles.contains(where: styles.contains)
+        }
+    }
+
     /// Up to `count` different complete outfits. Empty when the closet can't make one in this style.
     /// Locked items are always used. The other rules give way rather than return nothing.
     static func suggest(items: [Item], style: String, tempC: Double?, recentlyWorn: Set<UUID> = [],

@@ -3,7 +3,7 @@ import SwiftUI
 
 struct BuildView: View {
     @Environment(\.modelContext) private var context
-    @Query(filter: #Predicate<Item> { $0.deletedAt == nil }, sort: \Item.createdAt, order: .reverse)
+    @Query(filter: #Predicate<Item> { $0.deletedAt == nil && $0.wishlist == false }, sort: \Item.createdAt, order: .reverse)
     private var items: [Item]
 
     @State private var selection: [ClothingCategory: UUID] = [:]

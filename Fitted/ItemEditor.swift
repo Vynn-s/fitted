@@ -14,6 +14,8 @@ struct ItemDraft {
     var brand = ""
     var pricePaid: Double?
     var notes = ""
+    var wishlist = false
+    var link = ""
 
     init(cutout: CutoutResult) {
         png = cutout.png
@@ -33,6 +35,8 @@ struct ItemDraft {
         brand = item.brand ?? ""
         pricePaid = item.pricePaid
         notes = item.notes ?? ""
+        wishlist = item.wishlist
+        link = item.link ?? ""
     }
 
     mutating func setPhoto(_ cutout: CutoutResult) {
@@ -65,6 +69,7 @@ struct ItemEditor: View {
     @Query(filter: #Predicate<CustomStyle> { $0.deletedAt == nil }, sort: \CustomStyle.name)
     private var customStyles: [CustomStyle]
     @Query(filter: #Predicate<WearLog> { $0.deletedAt == nil }) private var logs: [WearLog]
+    @Query(filter: #Predicate<Item> { $0.deletedAt == nil && $0.wishlist == false }) private var closet: [Item]
 
     private let item: Item?
     @State private var cutOut: Bool
@@ -80,10 +85,14 @@ struct ItemEditor: View {
         _draft = State(initialValue: ItemDraft(item: item))
     }
 
-    init(cutout: CutoutResult) {
+    init(cutout: CutoutResult, wishlist: Bool = false, link: String = "", name: String? = nil) {
         self.item = nil
         _cutOut = State(initialValue: cutout.didCutOut)
-        _draft = State(initialValue: ItemDraft(cutout: cutout))
+        var draft = ItemDraft(cutout: cutout)
+        draft.wishlist = wishlist
+        draft.link = link
+        draft.name = name ?? ""
+        _draft = State(initialValue: draft)
     }
 
     private var styleNames: [String] { allStyles(customStyles) }
@@ -160,16 +169,38 @@ struct ItemEditor: View {
                 .pickerStyle(.segmented)
             }
 
+            if draft.wishlist {
+                Section {
+                    LabeledContent("Goes with", value: "\(goesWith) items you own")
+                    Button("I Bought It", systemImage: "bag.badge.plus") {
+                        draft.wishlist = false
+                        save()
+                    }
+                    .disabled(draft.styles.isEmpty)
+                } footer: {
+                    Text("Moves it into your closet. The price becomes the price paid.")
+                }
+            }
+
             Section("Details (optional)") {
                 TextField("Name", text: $draft.name)
                 TextField("Brand", text: $draft.brand)
-                TextField("Price paid", value: $draft.pricePaid,
+                if draft.wishlist {
+                    TextField("Store link", text: $draft.link)
+                        .keyboardType(.URL)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                    if let url = URL(string: draft.link), ["http", "https"].contains(url.scheme?.lowercased()) {
+                        Link("Open Store Page", destination: url)
+                    }
+                }
+                TextField(draft.wishlist ? "Price" : "Price paid", value: $draft.pricePaid,
                           format: .currency(code: Locale.current.currency?.identifier ?? "USD"))
                     .keyboardType(.decimalPad)
                 TextField("Notes", text: $draft.notes, axis: .vertical)
             }
 
-            if let item {
+            if let item, !draft.wishlist {
                 let wears = WearLog.wearCounts(logs)[item.id] ?? 0
                 Section {
                     LabeledContent("Times worn", value: wears.formatted())
@@ -196,7 +227,7 @@ struct ItemEditor: View {
                 cutOut = cutout.didCutOut
             }
         }
-        .navigationTitle(item == nil ? "New Item" : "Edit Item")
+        .navigationTitle(draft.wishlist ? "Wishlist Item" : item == nil ? "New Item" : "Edit Item")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
@@ -212,6 +243,11 @@ struct ItemEditor: View {
         } message: {
             Text(saveError ?? "")
         }
+    }
+
+    private var goesWith: Int {
+        SuggestionEngine.goesWith(category: draft.category, isNeutral: draft.isNeutral, styles: draft.styles,
+                                  closet: closet)
     }
 
     private func addStyle() {
@@ -258,6 +294,8 @@ struct ItemEditor: View {
         target.brand = draft.brand.nilIfBlank
         target.pricePaid = draft.pricePaid
         target.notes = draft.notes.nilIfBlank
+        target.wishlist = draft.wishlist
+        target.link = draft.link.nilIfBlank
         target.updatedAt = .now
         target.isDirty = true
         dismiss()

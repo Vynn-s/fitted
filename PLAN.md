@@ -117,7 +117,7 @@ Order: **cost per wear → wishlist → AI suggestions → inspiration.** Each m
 - Supabase migration `supabase/m7_wishlist.sql`: `items` gets `wishlist boolean not null default false` and `link text`. Every existing row becomes `wishlist = false`, so your current clothes stay in the closet. **Run it before installing the M7 build**, otherwise syncing fails until you do.
 - Paste a store link → Apple's LinkPresentation (the same thing Messages uses for link previews) fetches the title and picture: one request for the page you pasted, no crawling. You type the price; stores don't hand it out without scraping. If the store blocks the preview, take a screenshot and use the normal photo cut-out instead.
 - Same editor as closet items (category, color, styles, warmth), and the price goes in the existing price field.
-- Wishlist list (in the Closet tab, Closet / Wishlist switch): budget slider, saved on the phone, hides anything over budget.
+- Wishlist list (in the Closet tab, Closet / Wishlist switch): a budget, saved on the phone, hides anything over budget.
 - "Goes with N items you own": counts closet items in the other slots that share a style and pass the color rule (at most one bold color). Same rules as Today.
 - "Bought it" turns it into a closet item; the price becomes the price paid.
 - Today, Build, Saved and cost per wear skip wishlist items.

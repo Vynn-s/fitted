@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		A1000000000000000000BF01 /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = A1000000000000000000PD01 /* Supabase */; };
+		A1000000000000000000BF02 /* FittedWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A10000000000000000000F03 /* FittedWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -18,11 +19,33 @@
 			remoteGlobalIDString = A10000000000000000000T01;
 			remoteInfo = Fitted;
 		};
+		A10000000000000000000E04 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A10000000000000000000A01 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A10000000000000000000T03;
+			remoteInfo = FittedWidget;
+		};
 /* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		A10000000000000000000B08 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				A1000000000000000000BF02 /* FittedWidget.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		A10000000000000000000F01 /* Fitted.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Fitted.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A10000000000000000000F02 /* FittedTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = FittedTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000000000000000000F03 /* FittedWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = FittedWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -36,6 +59,16 @@
 			path = FittedTests;
 			sourceTree = "<group>";
 		};
+		A10000000000000000000S03 /* Shared */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		A10000000000000000000S04 /* FittedWidget */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = FittedWidget;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -47,6 +80,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A10000000000000000000B06 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -55,6 +95,8 @@
 			children = (
 				A10000000000000000000S01 /* Fitted */,
 				A10000000000000000000S02 /* FittedTests */,
+				A10000000000000000000S03 /* Shared */,
+				A10000000000000000000S04 /* FittedWidget */,
 				A10000000000000000000P01 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -64,6 +106,7 @@
 			children = (
 				A10000000000000000000F01 /* Fitted.app */,
 				A10000000000000000000F02 /* FittedTests.xctest */,
+				A10000000000000000000F03 /* FittedWidget.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -78,13 +121,16 @@
 				A10000000000000000000B01 /* Sources */,
 				A10000000000000000000B02 /* Frameworks */,
 				A10000000000000000000B03 /* Resources */,
+				A10000000000000000000B08 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				A10000000000000000000E03 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				A10000000000000000000S01 /* Fitted */,
+				A10000000000000000000S03 /* Shared */,
 			);
 			name = Fitted;
 			packageProductDependencies = (
@@ -113,6 +159,27 @@
 			productReference = A10000000000000000000F02 /* FittedTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		A10000000000000000000T03 /* FittedWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A100000000000000000CL004 /* Build configuration list for PBXNativeTarget "FittedWidget" */;
+			buildPhases = (
+				A10000000000000000000B05 /* Sources */,
+				A10000000000000000000B06 /* Frameworks */,
+				A10000000000000000000B07 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				A10000000000000000000S03 /* Shared */,
+				A10000000000000000000S04 /* FittedWidget */,
+			);
+			name = FittedWidget;
+			productName = FittedWidget;
+			productReference = A10000000000000000000F03 /* FittedWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -129,6 +196,9 @@
 					A10000000000000000000T02 = {
 						CreatedOnToolsVersion = 27.2;
 						TestTargetID = A10000000000000000000T01;
+					};
+					A10000000000000000000T03 = {
+						CreatedOnToolsVersion = 27.2;
 					};
 				};
 			};
@@ -151,12 +221,20 @@
 			targets = (
 				A10000000000000000000T01 /* Fitted */,
 				A10000000000000000000T02 /* FittedTests */,
+				A10000000000000000000T03 /* FittedWidget */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		A10000000000000000000B03 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A10000000000000000000B07 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -180,6 +258,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A10000000000000000000B05 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -187,6 +272,11 @@
 			isa = PBXTargetDependency;
 			target = A10000000000000000000T01 /* Fitted */;
 			targetProxy = A10000000000000000000E02 /* PBXContainerItemProxy */;
+		};
+		A10000000000000000000E03 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A10000000000000000000T03 /* FittedWidget */;
+			targetProxy = A10000000000000000000E04 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -215,6 +305,7 @@
 		A1000000000000000000D002 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Fitted.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = J4P6AK3Z22;
@@ -256,6 +347,31 @@
 			};
 			name = Debug;
 		};
+		A1000000000000000000D004 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = FittedWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = J4P6AK3Z22;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "FittedWidget-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Fitted;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.vynn.fitted.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
 		A1000000000000000000R001 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -278,6 +394,7 @@
 		A1000000000000000000R002 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Fitted.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = J4P6AK3Z22;
@@ -319,6 +436,31 @@
 			};
 			name = Release;
 		};
+		A1000000000000000000R004 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = FittedWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = J4P6AK3Z22;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "FittedWidget-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Fitted;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.vynn.fitted.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -345,6 +487,15 @@
 			buildConfigurations = (
 				A1000000000000000000D003 /* Debug */,
 				A1000000000000000000R003 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A100000000000000000CL004 /* Build configuration list for PBXNativeTarget "FittedWidget" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A1000000000000000000D004 /* Debug */,
+				A1000000000000000000R004 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

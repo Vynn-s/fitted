@@ -25,7 +25,7 @@ struct TodayView: View {
     @State private var showSettings = false
     @State private var wears = 0 // haptic triggers
 
-    private var day: String { Date.now.formatted(.iso8601.year().month().day()) }
+    private var day: String { TodaySnapshot.today() } // local date, so the new day starts at midnight
 
     /// Suggestions are remade only when this changes, so logging a wear doesn't swap the outfit you just picked.
     private var key: String {
@@ -78,14 +78,24 @@ struct TodayView: View {
             .haptic(.success, trigger: wears)
             .task(id: "\(day)|\(city)|\(scenePhase == .active)") { high = await Weather.todayHigh(city: city) }
             .onChange(of: key, initial: true) { if key != shownKey { shuffle() } }
+            .onChange(of: "\(outfits.first?.map(\.id) ?? [])|\(firstWorn)|\(high ?? -999)", initial: true) {
+                WidgetSync.publish(outfits.first ?? [], style: style, weather: high.map(temperature), worn: firstWorn)
+            }
         }
     }
 
     private var weatherText: String {
         guard let high else { return "No weather. Allow location or set a city in Settings." }
-        let temperature = Measurement(value: high, unit: UnitTemperature.celsius)
-            .formatted(.measurement(width: .abbreviated, usage: .weather))
-        return "Feels like up to \(temperature) today"
+        return "Feels like up to \(temperature(high)) today"
+    }
+
+    private func temperature(_ celsius: Double) -> String {
+        Measurement(value: celsius, unit: UnitTemperature.celsius).formatted(.measurement(width: .abbreviated, usage: .weather))
+    }
+
+    private var firstWorn: Bool {
+        guard let ids = outfits.first.map({ Set($0.map(\.id)) }) else { return false }
+        return logs.contains { Calendar.current.isDateInToday($0.wornOn) && Set($0.itemIDs) == ids }
     }
 
     private var missingText: String {

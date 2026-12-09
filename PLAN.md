@@ -157,3 +157,24 @@ Background removal shows its progress and ends with the cut-out lifting off the 
 
 ### M12 — Building outfits feels good
 Pieces in trays under the flat-lay spring into place; a complete outfit chimes; Saved, Closet and Inspo get the same look. DESIGN.md records the finished system.
+
+---
+
+# v4 Plan (drafted 2026-12-09)
+Three additions. A test build on 2026-12-09 confirmed the free Apple account can use an App Group (`group.com.vynn.fitted`), which the widget and share extension need to talk to the app.
+
+### M13 — Home Screen widget
+- Small and medium widgets showing Look 1 from Today, the style and the temperature, with a check once it's worn.
+- The app saves a picture of Look 1 into the shared App Group folder whenever Today changes; the widget only reads that picture. No closet data leaves the app.
+- After midnight the widget asks you to open Fitted until Today picks the new day's outfit.
+**Done when:** the widget on your Home Screen shows the same look as Today, and updates after you shuffle.
+
+### M14 — Save from other apps
+- A "Fitted" option in the Share sheet for photos and links (Safari, Photos, Instagram, screenshots).
+- It asks: Closet, Wishlist or Inspo. The item waits in the shared folder; the next time Fitted opens, it continues in the usual add screen (cut-out, details).
+**Done when:** sharing a store link from Safari opens Fitted's wishlist add screen with the picture.
+
+### M15 — Closet stats
+- A Stats screen (from the Closet tab): most and least worn, not worn in 3+ months, spend by category, cost per wear.
+- Charts with Swift Charts; designed with the impeccable skill in the app's existing look (DESIGN.md).
+**Done when:** the Stats screen shows your real numbers and helps you spot clothes you never wear.

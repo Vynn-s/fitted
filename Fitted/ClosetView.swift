@@ -17,6 +17,9 @@ struct ClosetView: View {
     @State private var adding = false
     @State private var editing: Item?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var before: [UUID: Bool] = [:] // id → wishlist, when a sheet opened
+    @State private var fresh: UUID? // just added or bought: highlighted for a moment
+    @State private var arrivals = 0 // haptic trigger
 
     /// Closet or wishlist, whichever the switch shows.
     private var shown: [Item] { items.filter { $0.wishlist == showWishlist } }
@@ -80,12 +83,20 @@ struct ClosetView: View {
                 } else {
                     let wears = WearLog.wearCounts(logs)
                     let closet = items.filter { !$0.wishlist }
+                    ScrollViewReader { proxy in
                     ScrollView {
                         LazyVGrid(columns: [GridItem(.adaptive(minimum: 105), spacing: 12)], spacing: 12) {
                             ForEach(filtered) { item in
-                                Button { editing = item } label: {
+                                Button { snapshot(); editing = item } label: {
                                     VStack(spacing: 4) {
                                         ItemThumb(item: item)
+                                            .overlay {
+                                                if fresh == item.id {
+                                                    RoundedRectangle(cornerRadius: 12).stroke(.tint, lineWidth: 3)
+                                                        .transition(.opacity)
+                                                }
+                                            }
+                                            .scaleEffect(fresh == item.id && !reduceMotion ? 1.05 : 1)
                                         if showWishlist {
                                             Text(wishlistCaption(item, closet))
                                                 .font(.caption)
@@ -102,6 +113,10 @@ struct ClosetView: View {
                         }
                         .padding()
                         .animation(reduceMotion ? nil : .smooth, value: filtered.map(\.id))
+                    }
+                    .onChange(of: fresh) { _, id in
+                        if let id { withAnimation { proxy.scrollTo(id, anchor: .center) } }
+                    }
                     }
                 }
             }
@@ -135,13 +150,17 @@ struct ClosetView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) { filterMenu }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button(showWishlist ? "Add to Wishlist" : "Add Item", systemImage: "plus") { adding = true }
+                    Button(showWishlist ? "Add to Wishlist" : "Add Item", systemImage: "plus") {
+                        snapshot()
+                        adding = true
+                    }
                 }
             }
-            .sheet(isPresented: $adding) { AddItemView(wishlist: showWishlist) }
-            .sheet(item: $editing) { item in
+            .sheet(isPresented: $adding, onDismiss: showArrival) { AddItemView(wishlist: showWishlist) }
+            .sheet(item: $editing, onDismiss: showArrival) { item in
                 NavigationStack { ItemEditor(item: item) }
             }
+            .haptic(.success, trigger: arrivals)
         }
     }
 
@@ -171,6 +190,27 @@ struct ClosetView: View {
         } label: {
             Label("Filter", systemImage: isFiltering ? "line.3.horizontal.decrease.circle.fill"
                                                      : "line.3.horizontal.decrease.circle")
+        }
+    }
+
+    private func snapshot() {
+        before = Dictionary(uniqueKeysWithValues: items.map { ($0.id, $0.wishlist) })
+    }
+
+    /// After a sheet closes, a new item (or one just bought from the wishlist) is shown and highlighted.
+    /// Runs on dismiss rather than on save, so the highlight isn't hidden behind the closing sheet.
+    private func showArrival() {
+        guard let item = items.first(where: { before[$0.id] != $0.wishlist }) else { return }
+        let bought = before[item.id] == true
+        if bought { Sound.done() }
+        withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .bouncy) {
+            showWishlist = item.wishlist
+            fresh = item.id
+        }
+        arrivals += 1
+        Task {
+            try? await Task.sleep(for: .seconds(1.6))
+            withAnimation(.easeOut(duration: 0.4)) { if fresh == item.id { fresh = nil } }
         }
     }
 

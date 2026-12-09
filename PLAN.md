@@ -178,3 +178,16 @@ Three additions. A test build on 2026-12-09 confirmed the free Apple account can
 - A Stats screen (from the Closet tab): most and least worn, not worn in 3+ months, spend by category, cost per wear.
 - Charts with Swift Charts; designed with the impeccable skill in the app's existing look (DESIGN.md).
 **Done when:** the Stats screen shows your real numbers and helps you spot clothes you never wear.
+
+# v5 Plan (drafted 2026-12-09)
+
+### M16 — Polish pass
+- Tapping the Home Screen widget opens the Today tab.
+- A design and accessibility check of every screen with the impeccable skill (large text, VoiceOver labels, dark mode, Reduce Motion, tap sizes), fixing what it finds.
+**Done when:** every screen reads well at the largest text size and in dark mode, and VoiceOver names every button.
+
+### M17 — Plan the week
+- From Today, plan outfits for the next 7 days (pick a look per day, using the usual suggestions for that day's weather).
+- On a planned day, Today and the widget show the planned outfit instead of a fresh suggestion.
+- Plans sync with your backup like saved outfits.
+**Done when:** you plan Tuesday's outfit on Sunday, and on Tuesday the Today tab and widget show it.

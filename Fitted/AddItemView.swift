@@ -46,80 +46,87 @@ struct AddItemView: View {
     }
 
     private var chooser: some View {
-        VStack(spacing: 16) {
-            Spacer()
-            if processing, let preview {
-                Image(uiImage: preview)
-                    .resizable()
-                    .scaledToFit()
-                    .overlay { ScanLine() }
-                    .clipShape(.rect(cornerRadius: 16))
-                    .frame(maxHeight: 380)
-                    .accessibilityHidden(true)
-                Text("Removing background…").foregroundStyle(.secondary)
-            } else if processing {
-                ProgressView("Getting picture…")
-            } else if wishlist {
-                Image(systemName: "bag")
-                    .font(.system(size: 56))
-                    .foregroundStyle(.secondary)
-                    .accessibilityHidden(true)
-                Text("Paste a link to the item in an online store, or use a screenshot of it.")
-                    .multilineTextAlignment(.center)
-                    .foregroundStyle(.secondary)
-                TextField("Store link", text: $link)
-                    .textFieldStyle(.roundedBorder)
-                    .keyboardType(.URL)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .onSubmit { Task { await fetchLink() } }
-                Button("Get Picture", systemImage: "link") { Task { await fetchLink() } }
-                    .disabled(storeURL == nil)
-                if linkFailed {
-                    Text("Couldn't get a picture from that link. Take a screenshot of the item and choose it from Photos.")
-                        .multilineTextAlignment(.center)
-                        .foregroundStyle(.red)
+        // Scrolls only when large text doesn't fit; otherwise stays centred.
+        GeometryReader { geo in
+            ScrollView {
+                VStack(spacing: 16) {
+                    Spacer()
+                    if processing, let preview {
+                        Image(uiImage: preview)
+                            .resizable()
+                            .scaledToFit()
+                            .overlay { ScanLine() }
+                            .clipShape(.rect(cornerRadius: 16))
+                            .frame(maxHeight: 380)
+                            .accessibilityHidden(true)
+                        Text("Removing background…").foregroundStyle(.secondary)
+                    } else if processing {
+                        ProgressView("Getting picture…")
+                    } else if wishlist {
+                        Image(systemName: "bag")
+                            .font(.largeTitle).imageScale(.large)
+                            .foregroundStyle(.secondary)
+                            .accessibilityHidden(true)
+                        Text("Paste a link to the item in an online store, or use a screenshot of it.")
+                            .multilineTextAlignment(.center)
+                            .foregroundStyle(.secondary)
+                        TextField("Store link", text: $link)
+                            .textFieldStyle(.roundedBorder)
+                            .keyboardType(.URL)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                            .onSubmit { Task { await fetchLink() } }
+                        Button("Get Picture", systemImage: "link") { Task { await fetchLink() } }
+                            .disabled(storeURL == nil)
+                        if linkFailed {
+                            Text("Couldn't get a picture from that link. Take a screenshot of the item and choose it from Photos.")
+                                .multilineTextAlignment(.center)
+                                .foregroundStyle(.red)
+                        }
+                        if failed {
+                            Text("Couldn't read that photo. Try another one.")
+                                .foregroundStyle(.red)
+                        }
+                    } else {
+                        Image(systemName: "tshirt")
+                            .font(.largeTitle).imageScale(.large)
+                            .foregroundStyle(.secondary)
+                            .accessibilityHidden(true)
+                        Text("Lay the item flat on a plain surface with good light.")
+                            .multilineTextAlignment(.center)
+                            .foregroundStyle(.secondary)
+                        if linkFailed {
+                            Text("Couldn't get a picture from that link. Share a photo of the item instead.")
+                                .multilineTextAlignment(.center)
+                                .foregroundStyle(.red)
+                        }
+                        if failed {
+                            Text("Couldn't read that photo. Try another one.")
+                                .foregroundStyle(.red)
+                        }
+                    }
+                    Spacer()
+                    if CameraPicker.isAvailable {
+                        Button {
+                            showCamera = true
+                        } label: {
+                            Label("Take Photo", systemImage: "camera").frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .controlSize(.large)
+                    }
+                    PhotosPicker(selection: $photo, matching: .images) {
+                        Label("Choose from Photos", systemImage: "photo.on.rectangle").frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.large)
                 }
-                if failed {
-                    Text("Couldn't read that photo. Try another one.")
-                        .foregroundStyle(.red)
-                }
-            } else {
-                Image(systemName: "tshirt")
-                    .font(.system(size: 56))
-                    .foregroundStyle(.secondary)
-                    .accessibilityHidden(true)
-                Text("Lay the item flat on a plain surface with good light.")
-                    .multilineTextAlignment(.center)
-                    .foregroundStyle(.secondary)
-                if linkFailed {
-                    Text("Couldn't get a picture from that link. Share a photo of the item instead.")
-                        .multilineTextAlignment(.center)
-                        .foregroundStyle(.red)
-                }
-                if failed {
-                    Text("Couldn't read that photo. Try another one.")
-                        .foregroundStyle(.red)
-                }
+                .padding()
+                .frame(minHeight: geo.size.height)
             }
-            Spacer()
-            if CameraPicker.isAvailable {
-                Button {
-                    showCamera = true
-                } label: {
-                    Label("Take Photo", systemImage: "camera").frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-            }
-            PhotosPicker(selection: $photo, matching: .images) {
-                Label("Choose from Photos", systemImage: "photo.on.rectangle").frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.bordered)
-            .controlSize(.large)
+            .scrollBounceBehavior(.basedOnSize)
         }
         .disabled(processing)
-        .padding()
         .navigationTitle(onPhoto != nil ? "New Photo" : wishlist ? "Add to Wishlist" : "Add Item")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

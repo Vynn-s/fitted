@@ -26,13 +26,21 @@ enum ImageStore {
         }
     }
 
-    // shortcut: decodes the full PNG on every call, add a thumbnail cache if the closet grid stutters.
+    /// Files never change under the same name (an edited photo gets a new one), so decoded images can be kept.
+    nonisolated(unsafe) private static let cache = NSCache<NSString, UIImage>()
+
     @MainActor static func load(_ name: String) -> UIImage? {
         _ = Sync.shared.photosDownloaded // views showing photos redraw when sync downloads missing ones
-        return UIImage(contentsOfFile: dir.appending(path: name).path(percentEncoded: false))
+        if let hit = cache.object(forKey: name as NSString) { return hit }
+        // Decoded here once, not on every scroll redraw. Missing files aren't cached, so a later download shows up.
+        guard let image = UIImage(contentsOfFile: dir.appending(path: name).path(percentEncoded: false))?.preparingForDisplay()
+        else { return nil }
+        cache.setObject(image, forKey: name as NSString)
+        return image
     }
 
     static func delete(_ name: String) {
+        cache.removeObject(forKey: name as NSString)
         try? FileManager.default.removeItem(at: dir.appending(path: name))
     }
 }

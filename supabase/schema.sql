@@ -75,6 +75,19 @@ create table if not exists planned_days (
   synced_at timestamptz not null default now()
 );
 
+create table if not exists trips (
+  id uuid primary key,
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  name text not null,
+  city text not null,
+  start_day text not null,
+  end_day text not null,
+  style text not null,
+  updated_at timestamptz not null,
+  deleted_at timestamptz,
+  synced_at timestamptz not null default now()
+);
+
 -- Newest change wins. An older write keeps the newer row but re-stamps it,
 -- so the device that sent the older write pulls the newer row on its next sync.
 -- synced_at is the server's clock, so the pull cursor never depends on a phone's clock.
@@ -91,7 +104,7 @@ end $$;
 do $$
 declare t text;
 begin
-  foreach t in array array['items', 'outfits', 'wear_logs', 'custom_styles', 'inspirations', 'planned_days'] loop
+  foreach t in array array['items', 'outfits', 'wear_logs', 'custom_styles', 'inspirations', 'planned_days', 'trips'] loop
     execute format('alter table %I enable row level security', t);
     execute format('drop policy if exists "own rows" on %I', t);
     execute format('create policy "own rows" on %I for all to authenticated

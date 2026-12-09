@@ -73,7 +73,7 @@ struct TodayView: View {
                     Button("Settings", systemImage: "gearshape") { showSettings = true }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Plan the Week", systemImage: "calendar") { showPlan = true }
+                    Button("Plan Ahead", systemImage: "calendar") { showPlan = true }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Shuffle", systemImage: "shuffle", action: shuffle)

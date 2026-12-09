@@ -84,5 +84,5 @@ extension ContentView {
 
 #Preview {
     ContentView()
-        .modelContainer(for: [Item.self, CustomStyle.self, Outfit.self, WearLog.self, Inspiration.self], inMemory: true)
+        .modelContainer(for: [Item.self, CustomStyle.self, Outfit.self, WearLog.self, Inspiration.self, PlannedDay.self], inMemory: true)
 }

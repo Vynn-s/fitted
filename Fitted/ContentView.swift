@@ -5,6 +5,7 @@ import SwiftUI
 struct ContentView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.scenePhase) private var phase
+    @AppStorage("accent") private var accent = "Blue"
 
     var body: some View {
         TabView {
@@ -13,6 +14,7 @@ struct ContentView: View {
             Tab("Build", systemImage: "square.stack.3d.up") { BuildView() }
             Tab("Saved", systemImage: "bookmark") { SavedView() }
         }
+        .tint(accentColors[accent] ?? .blue)
         // The sign-in email's link opens the app here.
         .onOpenURL { url in
             Task {

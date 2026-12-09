@@ -15,8 +15,9 @@ enum ImageStore {
     }
 
     // shortcut: decodes the full PNG on every call, add a thumbnail cache if the closet grid stutters.
-    static func load(_ name: String) -> UIImage? {
-        UIImage(contentsOfFile: dir.appending(path: name).path(percentEncoded: false))
+    @MainActor static func load(_ name: String) -> UIImage? {
+        _ = Sync.shared.photosDownloaded // views showing photos redraw when sync downloads missing ones
+        return UIImage(contentsOfFile: dir.appending(path: name).path(percentEncoded: false))
     }
 
     static func delete(_ name: String) {

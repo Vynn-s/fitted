@@ -149,6 +149,11 @@ struct ClosetView: View {
             .navigationTitle(showWishlist ? "Wishlist" : "Closet")
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) { filterMenu }
+                if !showWishlist {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        NavigationLink(destination: StatsView()) { Label("Stats", systemImage: "chart.bar") }
+                    }
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button(showWishlist ? "Add to Wishlist" : "Add Item", systemImage: "plus") {
                         snapshot()

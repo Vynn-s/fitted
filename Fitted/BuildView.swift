@@ -23,9 +23,11 @@ struct BuildView: View {
                 Section {
                     FlatLayView(items: chosen)
                         .frame(height: 300)
+                        .lookPanel()
                         .overlay {
                             if chosen.isEmpty { Text("Your outfit shows up here.").foregroundStyle(.secondary) }
                         }
+                        .listRowInsets(EdgeInsets())
                 }
                 Section {
                     ForEach(ClothingCategory.allCases) { category in

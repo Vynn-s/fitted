@@ -141,3 +141,19 @@ Order: **cost per wear → wishlist → AI suggestions → inspiration.** Each m
 ### Not in v2
 - A "times worn before Fitted" field (would need a migration; say if you want it in M6).
 - Reading prices from store pages, share extension, sending photos to the AI.
+
+## v3: look and feel (M10–M12)
+Look chosen in December 2026: **Lookbook on the standard iOS base**. Black and white, a heavy condensed "LOOK 1 / 3" number, style names in small spaced capitals, outfits laid out on a light grey panel, and one accent colour (red by default) for what's selected. Tabs, lists and buttons stay standard iPhone. More design changes can come later.
+
+### M10 — Look, sounds and haptics
+- Today in the lookbook style, with animated shuffles and a black "Wearing This" bar.
+- Three short sounds made for Fitted (tick, lock, done); silent when the phone is on silent.
+- Haptics on shuffle, style change, lock and Wearing This.
+- Settings: Sounds and Haptics switches, both on by default.
+**Done when:** on your iPhone, shuffle ticks and taps, locking clicks, "Wearing This" chimes, and both Settings switches turn them off.
+
+### M11 — Adding clothes feels good
+Background removal shows its progress and ends with the cut-out lifting off the photo; saving drops the item into the Closet.
+
+### M12 — Building outfits feels good
+Pieces in trays under the flat-lay spring into place; a complete outfit chimes; Saved, Closet and Inspo get the same look. DESIGN.md records the finished system.

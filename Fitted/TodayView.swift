@@ -4,6 +4,7 @@ import SwiftUI
 struct TodayView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.scenePhase) private var scenePhase // coming back on a new day refreshes weather and outfits
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Query(filter: #Predicate<Item> { $0.deletedAt == nil && $0.wishlist == false }) private var items: [Item]
     @Query(filter: #Predicate<CustomStyle> { $0.deletedAt == nil }, sort: \CustomStyle.name)
     private var customStyles: [CustomStyle]
@@ -22,6 +23,7 @@ struct TodayView: View {
     @State private var locks: Set<UUID> = []
     @State private var high: Double?
     @State private var showSettings = false
+    @State private var wears = 0 // haptic triggers
 
     private var day: String { Date.now.formatted(.iso8601.year().month().day()) }
 
@@ -45,7 +47,7 @@ struct TodayView: View {
                 }
                 ForEach(outfits.indices, id: \.self) { index in
                     Section {
-                        card(outfits[index])
+                        card(outfits[index], number: index + 1)
                     } footer: {
                         if let reason = reasons.indices.contains(index) ? reasons[index] : nil, !reason.isEmpty {
                             Label(reason, systemImage: "sparkles")
@@ -70,6 +72,10 @@ struct TodayView: View {
                 }
             }
             .sheet(isPresented: $showSettings) { SettingsView() }
+            .haptic(.selection, trigger: shuffles)
+            .haptic(.selection, trigger: style)
+            .haptic(.impact(flexibility: .rigid), trigger: locks)
+            .haptic(.success, trigger: wears)
             .task(id: "\(day)|\(city)|\(scenePhase == .active)") { high = await Weather.todayHigh(city: city) }
             .onChange(of: key, initial: true) { if key != shownKey { shuffle() } }
         }
@@ -93,44 +99,67 @@ struct TodayView: View {
         return "Add \(missing.formatted()) tagged \(style) in the Closet."
     }
 
+    /// Style names as lookbook tabs: the chosen one in the accent colour, underlined.
     private var styleChips: some View {
         ScrollView(.horizontal) {
-            HStack {
+            HStack(spacing: 20) {
                 ForEach(allStyles(customStyles), id: \.self) { name in
-                    if name == style {
-                        Button(name) {}.buttonStyle(.borderedProminent).accessibilityAddTraits(.isSelected)
-                    } else {
-                        Button(name) {
-                            locks = []
-                            style = name
-                        }
-                        .buttonStyle(.bordered)
+                    let chosen = name == style
+                    Button {
+                        guard !chosen else { return }
+                        locks = []
+                        style = name
+                        Sound.tick.play()
+                    } label: {
+                        Text(name)
+                            .capsLabel()
+                            .foregroundStyle(chosen ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+                            .padding(.vertical, 6)
+                            .overlay(alignment: .bottom) {
+                                if chosen { Rectangle().fill(.tint).frame(height: 2) }
+                            }
+                            .frame(minHeight: 44)
                     }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(chosen ? .isSelected : [])
                 }
             }
             .padding(.horizontal)
-            .padding(.vertical, 8)
+            .animation(reduceMotion ? nil : .snappy, value: style)
         }
         .scrollIndicators(.hidden)
         .background(.bar)
     }
 
     @ViewBuilder
-    private func card(_ pieces: [Item]) -> some View {
+    private func card(_ pieces: [Item], number: Int) -> some View {
         let ids = pieces.map(\.id)
         let worn = logs.contains { Calendar.current.isDateInToday($0.wornOn) && Set($0.itemIDs) == Set(ids) }
+        Text("LOOK \(number) \(Text("/ \(outfits.count)").foregroundStyle(.tertiary))")
+            .font(.lookNumber)
+            .accessibilityLabel("Look \(number) of \(outfits.count)")
+            .listRowSeparator(.hidden)
         FlatLayView(items: pieces).frame(height: 320)
+            .id(ids)
+            .transition(reduceMotion ? AnyTransition.opacity : AnyTransition(.blurReplace))
+            .lookPanel()
+            .listRowInsets(EdgeInsets())
+            .listRowSeparator(.hidden)
         HStack {
             ForEach(pieces) { item in
                 let locked = locks.contains(item.id)
                 Button { toggleLock(item) } label: {
                     ItemThumb(item: item)
                         .overlay(alignment: .topTrailing) {
-                            if locked { Image(systemName: "lock.fill").font(.caption).padding(4) }
+                            if locked {
+                                Image(systemName: "lock.fill").font(.caption).padding(4)
+                                    .transition(.symbolEffect(.drawOn))
+                            }
                         }
                         .overlay {
-                            if locked { RoundedRectangle(cornerRadius: 12).stroke(.tint, lineWidth: 2) }
+                            if locked { RoundedRectangle(cornerRadius: 12).stroke(Color.primary, lineWidth: 2) }
                         }
+                        .animation(reduceMotion ? nil : .snappy, value: locked)
                 }
                 .buttonStyle(.plain)
                 .frame(maxWidth: 64)
@@ -139,14 +168,23 @@ struct TodayView: View {
             }
         }
         .frame(maxWidth: .infinity)
-        Button(worn ? "Worn Today ✓" : "Wearing This") { context.insert(WearLog(itemIDs: ids)) }
-            .buttonStyle(.borderedProminent)
-            .disabled(worn)
-            .frame(maxWidth: .infinity)
+        .listRowSeparator(.hidden)
+        Button {
+            context.insert(WearLog(itemIDs: ids))
+            wears += 1
+            Sound.done.play()
+        } label: {
+            Label(worn ? "Worn Today" : "Wearing This", systemImage: worn ? "checkmark" : "hanger")
+                .contentTransition(.symbolEffect(.replace))
+        }
+        .buttonStyle(InkButtonStyle())
+        .disabled(worn)
+        .listRowSeparator(.hidden)
     }
 
     /// One lock per spot: a new lock replaces whatever it can't be worn with.
     private func toggleLock(_ item: Item) {
+        Sound.lock.play()
         if locks.remove(item.id) != nil { return }
         let category = item.categoryValue
         let clashes: Set<ClothingCategory> = switch category {
@@ -167,7 +205,8 @@ struct TodayView: View {
             items: items, style: style, tempC: high,
             recentlyWorn: SuggestionEngine.recentlyWorn(logs, days: noRepeatDays),
             locked: items.filter { locks.contains($0.id) }, count: useAI ? 15 : 3)
-        outfits = Array(candidates.prefix(3))
+        if !outfits.isEmpty { Sound.tick.play() }
+        withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .smooth) { outfits = Array(candidates.prefix(3)) }
         reasons = []
         thinking = false
         guard useAI, !candidates.isEmpty else { return }
@@ -178,8 +217,10 @@ struct TodayView: View {
             guard shuffle == shuffles else { return }
             thinking = false
             guard let picks else { return }
-            outfits = picks.map(\.outfit)
-            reasons = picks.map(\.reason)
+            withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .smooth) {
+                outfits = picks.map(\.outfit)
+                reasons = picks.map(\.reason)
+            }
         }
     }
 }

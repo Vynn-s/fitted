@@ -4,7 +4,7 @@ import SwiftUI
 struct TodayView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.scenePhase) private var scenePhase // coming back on a new day refreshes weather and outfits
-    @Query(filter: #Predicate<Item> { $0.deletedAt == nil }) private var items: [Item]
+    @Query(filter: #Predicate<Item> { $0.deletedAt == nil && $0.wishlist == false }) private var items: [Item]
     @Query(filter: #Predicate<CustomStyle> { $0.deletedAt == nil }, sort: \CustomStyle.name)
     private var customStyles: [CustomStyle]
     @Query(filter: #Predicate<WearLog> { $0.deletedAt == nil }) private var logs: [WearLog]

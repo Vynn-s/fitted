@@ -8,6 +8,8 @@ struct ClosetView: View {
     private var customStyles: [CustomStyle]
     @Query(filter: #Predicate<WearLog> { $0.deletedAt == nil }) private var logs: [WearLog]
 
+    @AppStorage("wishlistBudget") private var budget = 0.0 // 0 = no budget
+    @State private var showWishlist = false
     @State private var sortByCost = false
     @State private var category: ClothingCategory?
     @State private var style: String?
@@ -15,13 +17,21 @@ struct ClosetView: View {
     @State private var adding = false
     @State private var editing: Item?
 
+    /// Closet or wishlist, whichever the switch shows.
+    private var shown: [Item] { items.filter { $0.wishlist == showWishlist } }
+
+    private func overBudget(_ item: Item) -> Bool {
+        showWishlist && budget > 0 && (item.pricePaid ?? 0) > budget
+    }
+
     private var filtered: [Item] {
-        let list = items.filter {
-            (category == nil || $0.category == category?.rawValue)
+        let list = shown.filter {
+            !overBudget($0)
+                && (category == nil || $0.category == category?.rawValue)
                 && (style == nil || $0.styles.contains(style ?? ""))
                 && (color == nil || ColorInfo.name($0.colorHex) == color)
         }
-        guard sortByCost else { return list }
+        guard sortByCost, !showWishlist else { return list }
         let wears = WearLog.wearCounts(logs)
         return list.sorted {
             Item.costPerWearRank(price: $0.pricePaid, wears: wears[$0.id] ?? 0)
@@ -36,14 +46,30 @@ struct ClosetView: View {
             ?? "Not worn yet"
     }
 
+    private func wishlistCaption(_ item: Item, _ closet: [Item]) -> String {
+        let goes = SuggestionEngine.goesWith(category: item.categoryValue, isNeutral: item.isNeutral,
+                                             styles: item.styles, closet: closet)
+        return [item.pricePaid.map(Item.money), "Goes with \(goes)"].compactMap(\.self).joined(separator: " · ")
+    }
+
+    private var budgetField: Binding<Double?> {
+        Binding(get: { budget > 0 ? budget : nil }, set: { budget = max($0 ?? 0, 0) })
+    }
+
     private var isFiltering: Bool { category != nil || style != nil || color != nil }
 
     var body: some View {
         NavigationStack {
             Group {
-                if items.isEmpty {
+                if shown.isEmpty, showWishlist {
+                    ContentUnavailableView("Your wishlist is empty", systemImage: "bag",
+                                           description: Text("Tap + to paste a store link or add a screenshot."))
+                } else if shown.isEmpty {
                     ContentUnavailableView("Your closet is empty", systemImage: "tshirt",
                                            description: Text("Tap + to photograph your first item."))
+                } else if filtered.isEmpty, !isFiltering {
+                    ContentUnavailableView("Everything is over budget", systemImage: "bag",
+                                           description: Text("Raise the budget above to see more."))
                 } else if filtered.isEmpty {
                     ContentUnavailableView {
                         Label("No matches", systemImage: "line.3.horizontal.decrease.circle")
@@ -52,13 +78,18 @@ struct ClosetView: View {
                     }
                 } else {
                     let wears = WearLog.wearCounts(logs)
+                    let closet = items.filter { !$0.wishlist }
                     ScrollView {
                         LazyVGrid(columns: [GridItem(.adaptive(minimum: 105), spacing: 12)], spacing: 12) {
                             ForEach(filtered) { item in
                                 Button { editing = item } label: {
                                     VStack(spacing: 4) {
                                         ItemThumb(item: item)
-                                        if sortByCost {
+                                        if showWishlist {
+                                            Text(wishlistCaption(item, closet))
+                                                .font(.caption)
+                                                .foregroundStyle(.secondary)
+                                        } else if sortByCost {
                                             Text(costCaption(item, wears))
                                                 .font(.caption)
                                                 .foregroundStyle(.secondary)
@@ -72,14 +103,40 @@ struct ClosetView: View {
                     }
                 }
             }
-            .navigationTitle("Closet")
+            .safeAreaInset(edge: .top) {
+                VStack(spacing: 8) {
+                    Picker("Show", selection: $showWishlist) {
+                        Text("Closet").tag(false)
+                        Text("Wishlist").tag(true)
+                    }
+                    .pickerStyle(.segmented)
+                    if showWishlist {
+                        let hidden = shown.count(where: overBudget)
+                        HStack {
+                            TextField("Budget (optional)", value: budgetField,
+                                      format: .currency(code: Locale.current.currency?.identifier ?? "USD"))
+                                .keyboardType(.decimalPad)
+                                .textFieldStyle(.roundedBorder)
+                            if hidden > 0 {
+                                Text("\(hidden) over budget hidden")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                }
+                .padding(.horizontal)
+                .padding(.bottom, 8)
+                .background(.bar)
+            }
+            .navigationTitle(showWishlist ? "Wishlist" : "Closet")
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) { filterMenu }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Add Item", systemImage: "plus") { adding = true }
+                    Button(showWishlist ? "Add to Wishlist" : "Add Item", systemImage: "plus") { adding = true }
                 }
             }
-            .sheet(isPresented: $adding) { AddItemView() }
+            .sheet(isPresented: $adding) { AddItemView(wishlist: showWishlist) }
             .sheet(item: $editing) { item in
                 NavigationStack { ItemEditor(item: item) }
             }
@@ -105,7 +162,9 @@ struct ClosetView: View {
                 ForEach(ColorInfo.names, id: \.self) { Text($0).tag(Optional($0)) }
             }
             .pickerStyle(.menu)
-            Toggle("Sort by Cost per Wear", systemImage: "dollarsign.circle", isOn: $sortByCost)
+            if !showWishlist {
+                Toggle("Sort by Cost per Wear", systemImage: "dollarsign.circle", isOn: $sortByCost)
+            }
             if isFiltering { Button("Clear Filters", role: .destructive, action: clearFilters) }
         } label: {
             Label("Filter", systemImage: isFiltering ? "line.3.horizontal.decrease.circle.fill"

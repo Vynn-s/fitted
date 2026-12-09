@@ -189,13 +189,15 @@ struct ItemRow: Codable, Sendable {
     var brand: String?
     var pricePaid: Double?
     var notes: String?
+    var wishlist: Bool? // missing until supabase/m7_wishlist.sql has run
+    var link: String?
     var createdAt: Date
     var updatedAt: Date
     var deletedAt: Date?
     var syncedAt: Date = .distantPast // set by the server
 
     enum CodingKeys: String, CodingKey {
-        case id, category, styles, warmth, name, brand, notes
+        case id, category, styles, warmth, name, brand, notes, wishlist, link
         case imageFile = "image_file", colorHex = "color_hex", isNeutral = "is_neutral", pricePaid = "price_paid"
         case createdAt = "created_at", updatedAt = "updated_at", deletedAt = "deleted_at", syncedAt = "synced_at"
     }
@@ -203,6 +205,7 @@ struct ItemRow: Codable, Sendable {
     init(_ m: Item) {
         id = m.id; imageFile = m.imageFile; category = m.category; colorHex = m.colorHex; isNeutral = m.isNeutral
         styles = m.styles; warmth = m.warmth; name = m.name; brand = m.brand; pricePaid = m.pricePaid; notes = m.notes
+        wishlist = m.wishlist; link = m.link
         createdAt = m.createdAt; updatedAt = m.updatedAt; deletedAt = m.deletedAt
     }
 
@@ -213,6 +216,7 @@ struct ItemRow: Codable, Sendable {
         try c.encode(isNeutral, forKey: .isNeutral); try c.encode(styles, forKey: .styles)
         try c.encode(warmth, forKey: .warmth); try c.encode(name, forKey: .name); try c.encode(brand, forKey: .brand)
         try c.encode(pricePaid, forKey: .pricePaid); try c.encode(notes, forKey: .notes)
+        try c.encode(wishlist, forKey: .wishlist); try c.encode(link, forKey: .link)
         try c.encode(createdAt, forKey: .createdAt); try c.encode(updatedAt, forKey: .updatedAt)
         try c.encode(deletedAt, forKey: .deletedAt) // explicit null, so an undelete clears it on the server
     }
@@ -220,6 +224,7 @@ struct ItemRow: Codable, Sendable {
     func apply(to m: Item) {
         m.imageFile = imageFile; m.category = category; m.colorHex = colorHex; m.isNeutral = isNeutral
         m.styles = styles; m.warmth = warmth; m.name = name; m.brand = brand; m.pricePaid = pricePaid; m.notes = notes
+        m.wishlist = wishlist ?? false; m.link = link
         m.createdAt = createdAt; m.updatedAt = updatedAt; m.deletedAt = deletedAt; m.isDirty = false
     }
 }

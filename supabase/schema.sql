@@ -14,6 +14,8 @@ create table if not exists items (
   brand text,
   price_paid double precision,
   notes text,
+  wishlist boolean not null default false,
+  link text,
   created_at timestamptz not null,
   updated_at timestamptz not null,
   deleted_at timestamptz,

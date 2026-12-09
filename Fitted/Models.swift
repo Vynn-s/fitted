@@ -61,6 +61,8 @@ final class Item: SoftDeletable {
     var brand: String?
     var pricePaid: Double?
     var notes: String?
+    var wishlist: Bool = false // not bought yet: kept out of Today, Build and cost per wear
+    var link: String? // store page, for wishlist items
     var createdAt: Date
     var updatedAt: Date
     var deletedAt: Date?

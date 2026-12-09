@@ -8,7 +8,9 @@ struct BuildView: View {
 
     @State private var selection: [ClothingCategory: UUID] = [:]
     @State private var picking: ClothingCategory?
+    @State private var picked: (id: UUID?, category: ClothingCategory)? // applied once the sheet is gone, so the piece's spring shows
     @State private var saved = false
+    @State private var completions = 0 // haptic trigger
 
     private func selected(_ category: ClothingCategory) -> Item? {
         items.first { $0.id == selection[category] }
@@ -34,6 +36,7 @@ struct BuildView: View {
                         Button { picking = category } label: {
                             LabeledContent {
                                 Text(selected(category)?.label ?? "None")
+                                    .contentTransition(.opacity)
                             } label: {
                                 Text(category.title).foregroundStyle(Color.primary)
                             }
@@ -52,10 +55,15 @@ struct BuildView: View {
                     Button("Save", action: save).disabled(!isComplete)
                 }
             }
-            .sheet(item: $picking) { category in
+            .sheet(item: $picking, onDismiss: {
+                if let picked { choose(picked.id, for: picked.category) }
+                picked = nil
+            }) { category in
                 ItemPicker(category: category, items: items.filter { $0.categoryValue == category },
-                           selected: selection[category]) { choose($0, for: category) }
+                           selected: selection[category]) { picked = ($0, category) }
             }
+            .haptic(.impact(weight: .light), trigger: selection)
+            .haptic(.success, trigger: completions)
             .alert("Outfit saved", isPresented: $saved) {
                 Button("OK") {}
             } message: {
@@ -65,6 +73,8 @@ struct BuildView: View {
     }
 
     private func choose(_ id: UUID?, for category: ClothingCategory) {
+        let wasComplete = isComplete
+        defer { if isComplete, !wasComplete { completions += 1 } }
         selection[category] = id
         guard id != nil else { return }
         // A one-piece replaces the top and bottom, and the other way around.

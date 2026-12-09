@@ -16,6 +16,7 @@ struct ClosetView: View {
     @State private var color: String?
     @State private var adding = false
     @State private var editing: Item?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// Closet or wishlist, whichever the switch shows.
     private var shown: [Item] { items.filter { $0.wishlist == showWishlist } }
@@ -100,6 +101,7 @@ struct ClosetView: View {
                             }
                         }
                         .padding()
+                        .animation(reduceMotion ? nil : .smooth, value: filtered.map(\.id))
                     }
                 }
             }

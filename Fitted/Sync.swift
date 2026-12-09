@@ -56,20 +56,24 @@ final class Sync {
         let outfits = try context.fetch(FetchDescriptor<Outfit>(predicate: #Predicate { $0.isDirty }))
         let logs = try context.fetch(FetchDescriptor<WearLog>(predicate: #Predicate { $0.isDirty }))
         let styles = try context.fetch(FetchDescriptor<CustomStyle>(predicate: #Predicate { $0.isDirty }))
+        let inspirations = try context.fetch(FetchDescriptor<Inspiration>(predicate: #Predicate { $0.isDirty }))
 
         // Photos first, so a row never points at a photo the server doesn't have.
         for item in items where item.deletedAt == nil { try await upload(item.imageFile, folder: folder) }
         for outfit in outfits where outfit.deletedAt == nil {
             if let file = outfit.renderFile { try await upload(file, folder: folder) }
         }
+        for photo in inspirations where photo.deletedAt == nil { try await upload(photo.imageFile, folder: folder) }
 
         try await upsert("items", items, ItemRow.init)
         try await upsert("outfits", outfits, OutfitRow.init)
         try await upsert("wear_logs", logs, WearLogRow.init)
         try await upsert("custom_styles", styles, StyleRow.init)
+        try await upsert("inspirations", inspirations, InspirationRow.init)
 
         // shortcut: the old photo of an edited item stays in storage; add cleanup if storage nears the 1 GB limit.
-        let gone = items.filter { $0.deletedAt != nil }.map { "\(folder)/\($0.imageFile)" }
+        let gone = (items.filter { $0.deletedAt != nil }.map(\.imageFile)
+            + inspirations.filter { $0.deletedAt != nil }.map(\.imageFile)).map { "\(folder)/\($0)" }
         if !gone.isEmpty { _ = try? await supabase.storage.from("images").remove(paths: gone) }
     }
 
@@ -89,7 +93,8 @@ final class Sync {
         do {
             // A changed photo always gets a new filename, so an existing file is already up to date.
             try await supabase.storage.from("images")
-                .upload("\(folder)/\(file)", fileURL: url, options: FileOptions(contentType: "image/png"))
+                .upload("\(folder)/\(file)", fileURL: url,
+                        options: FileOptions(contentType: file.hasSuffix(".jpg") ? "image/jpeg" : "image/png"))
         } catch let error as StorageError where error.statusCode == "409" || error.error == "Duplicate" {
         }
     }
@@ -142,7 +147,21 @@ final class Sync {
             row.apply(to: style)
         }
 
-        for date in items.map(\.syncedAt) + outfits.map(\.syncedAt) + logs.map(\.syncedAt) + styles.map(\.syncedAt) {
+        let inspirations: [InspirationRow] = try await fetch("inspirations", since: since)
+        for row in inspirations {
+            let local = try context.fetch(FetchDescriptor<Inspiration>(predicate: #Predicate { $0.id == row.id })).first
+            guard Sync.remoteWins(row.updatedAt, over: local?.updatedAt) else { continue }
+            let photo = local ?? {
+                let new = Inspiration(id: row.id, imageFile: row.imageFile)
+                context.insert(new)
+                return new
+            }()
+            row.apply(to: photo)
+            if photo.deletedAt != nil { ImageStore.delete(photo.imageFile) }
+        }
+
+        for date in items.map(\.syncedAt) + outfits.map(\.syncedAt) + logs.map(\.syncedAt) + styles.map(\.syncedAt)
+            + inspirations.map(\.syncedAt) {
             newest = max(newest, date)
         }
         if context.hasChanges { try context.save() }
@@ -159,7 +178,8 @@ final class Sync {
     private func downloadMissingPhotos(_ context: ModelContext, folder: String) async {
         let items = (try? context.fetch(FetchDescriptor<Item>(predicate: #Predicate { $0.deletedAt == nil }))) ?? []
         let outfits = (try? context.fetch(FetchDescriptor<Outfit>(predicate: #Predicate { $0.deletedAt == nil }))) ?? []
-        let files = items.map(\.imageFile) + outfits.compactMap(\.renderFile)
+        let photos = (try? context.fetch(FetchDescriptor<Inspiration>(predicate: #Predicate { $0.deletedAt == nil }))) ?? []
+        let files = items.map(\.imageFile) + outfits.compactMap(\.renderFile) + photos.map(\.imageFile)
         for file in files {
             let url = ImageStore.dir.appending(path: file)
             guard !FileManager.default.fileExists(atPath: url.path(percentEncoded: false)),
@@ -313,4 +333,37 @@ struct StyleRow: Codable, Sendable {
     }
 
     func apply(to m: CustomStyle) { m.name = name; m.updatedAt = updatedAt; m.deletedAt = deletedAt; m.isDirty = false }
+}
+
+struct InspirationRow: Codable, Sendable {
+    var id: UUID
+    var imageFile: String
+    var styles: [String]
+    var createdAt: Date
+    var updatedAt: Date
+    var deletedAt: Date?
+    var syncedAt: Date = .distantPast
+
+    enum CodingKeys: String, CodingKey {
+        case id, styles
+        case imageFile = "image_file", createdAt = "created_at", updatedAt = "updated_at"
+        case deletedAt = "deleted_at", syncedAt = "synced_at"
+    }
+
+    init(_ m: Inspiration) {
+        id = m.id; imageFile = m.imageFile; styles = m.styles
+        createdAt = m.createdAt; updatedAt = m.updatedAt; deletedAt = m.deletedAt
+    }
+
+    func encode(to encoder: any Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id); try c.encode(imageFile, forKey: .imageFile); try c.encode(styles, forKey: .styles)
+        try c.encode(createdAt, forKey: .createdAt); try c.encode(updatedAt, forKey: .updatedAt)
+        try c.encode(deletedAt, forKey: .deletedAt)
+    }
+
+    func apply(to m: Inspiration) {
+        m.imageFile = imageFile; m.styles = styles; m.createdAt = createdAt
+        m.updatedAt = updatedAt; m.deletedAt = deletedAt; m.isDirty = false
+    }
 }

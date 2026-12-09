@@ -132,7 +132,7 @@ Order: **cost per wear → wishlist → AI suggestions → inspiration.** Each m
 **Done when:** Today shows 3 AI-picked outfits with a reason each on your iPhone, and with AI turned off in Settings you get the rule-based ones.
 
 ### M9 — Inspiration folder
-- Import outfit photos from Photos (several at once), tag them with styles, browse them by style.
+- New **Inspo** tab: import outfit photos from Photos (up to 20 at once), tag them with styles, browse them by style or "Untagged".
 - Photos are shrunk to about 1200 px JPEG to save space.
 - Supabase migration `supabase/m9_inspiration.sql`: new `inspirations` table with the same row security and newest-wins rule as the others; photos go in your existing private folder.
 - Optional extra (decide later): "Closest from my closet" uses the photo's main colors to suggest a matching outfit.

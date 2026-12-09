@@ -13,6 +13,7 @@ struct ContentView: View {
             Tab("Closet", systemImage: "tshirt") { ClosetView() }
             Tab("Build", systemImage: "square.stack.3d.up") { BuildView() }
             Tab("Saved", systemImage: "bookmark") { SavedView() }
+            Tab("Inspo", systemImage: "photo.on.rectangle.angled") { InspirationView() }
         }
         .tint(accentColors[accent] ?? .blue)
         // The sign-in email's link opens the app here.
@@ -46,5 +47,5 @@ struct ContentView: View {
 
 #Preview {
     ContentView()
-        .modelContainer(for: [Item.self, CustomStyle.self, Outfit.self, WearLog.self], inMemory: true)
+        .modelContainer(for: [Item.self, CustomStyle.self, Outfit.self, WearLog.self, Inspiration.self], inMemory: true)
 }

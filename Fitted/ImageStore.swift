@@ -1,6 +1,6 @@
 import UIKit
 
-/// Item photos live as PNG files on disk; SwiftData stores only the filename.
+/// Photos live as files on disk (PNG cut-outs, JPEG inspiration photos); SwiftData stores only the filename.
 enum ImageStore {
     static let dir: URL = {
         let d = URL.applicationSupportDirectory.appending(path: "images")
@@ -8,10 +8,22 @@ enum ImageStore {
         return d
     }()
 
-    static func save(_ png: Data, id: UUID) throws -> String {
-        let name = "\(id.uuidString).png"
-        try png.write(to: dir.appending(path: name), options: .atomic)
+    static func save(_ data: Data, id: UUID, ext: String = "png") throws -> String {
+        let name = "\(id.uuidString).\(ext)"
+        try data.write(to: dir.appending(path: name), options: .atomic)
         return name
+    }
+
+    /// Upright JPEG, longest side at most `maxSide`, to keep full photos small in storage.
+    static func jpeg(_ data: Data, maxSide: CGFloat = 1200) -> Data? {
+        guard let image = UIImage(data: data) else { return nil }
+        let s = min(1, maxSide / max(image.size.width, image.size.height))
+        let size = CGSize(width: (image.size.width * s).rounded(), height: (image.size.height * s).rounded())
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        return UIGraphicsImageRenderer(size: size, format: format).jpegData(withCompressionQuality: 0.8) { _ in
+            image.draw(in: CGRect(origin: .zero, size: size))
+        }
     }
 
     // shortcut: decodes the full PNG on every call, add a thumbnail cache if the closet grid stutters.

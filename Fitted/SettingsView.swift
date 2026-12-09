@@ -12,6 +12,7 @@ struct SettingsView: View {
     @AppStorage("city") private var city = ""
     @AppStorage("noRepeatDays") private var noRepeatDays = 3
     @AppStorage("accent") private var accent = "Blue"
+    @AppStorage("aiPicks") private var aiPicks = true
     @State private var typedCity = "" // saved on close, so weather isn't fetched for every keystroke
 
     var body: some View {
@@ -31,6 +32,11 @@ struct SettingsView: View {
                 } footer: {
                     Text("Today skips what you wore recently, unless there is nothing else.")
                 }
+                Section {
+                    Toggle("AI Picks", systemImage: "sparkles", isOn: $aiPicks)
+                } footer: {
+                    Text(aiFooter)
+                }
                 Picker("Accent color", selection: $accent) {
                     ForEach(accentColors.keys.sorted(), id: \.self) { name in
                         Label(name, systemImage: "circle.fill").tint(accentColors[name]).tag(name)
@@ -44,6 +50,19 @@ struct SettingsView: View {
             }
             .onAppear { typedCity = city }
             .onDisappear { city = typedCity.trimmingCharacters(in: .whitespaces) }
+        }
+    }
+
+    private var aiFooter: String {
+        switch AIPicker.availability {
+        case .available:
+            "Apple Intelligence picks the best 3 outfits and says why. It runs on your iPhone; nothing is sent anywhere."
+        case .unavailable(.appleIntelligenceNotEnabled):
+            "Turn on Apple Intelligence in the Settings app to use this. Until then, Today uses the built-in rules."
+        case .unavailable(.modelNotReady):
+            "Apple Intelligence is still downloading. Until it's ready, Today uses the built-in rules."
+        case .unavailable:
+            "This iPhone can't run Apple Intelligence, so Today uses the built-in rules."
         }
     }
 }

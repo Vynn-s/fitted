@@ -14,6 +14,6 @@ struct FittedApp: App {
         WindowGroup {
             ContentView()
         }
-        .modelContainer(for: [Item.self, CustomStyle.self, Outfit.self, WearLog.self, Inspiration.self, PlannedDay.self])
+        .modelContainer(for: [Item.self, CustomStyle.self, Outfit.self, WearLog.self, Inspiration.self, PlannedDay.self, Trip.self])
     }
 }

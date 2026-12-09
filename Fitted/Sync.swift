@@ -58,6 +58,7 @@ final class Sync {
         let styles = try context.fetch(FetchDescriptor<CustomStyle>(predicate: #Predicate { $0.isDirty }))
         let inspirations = try context.fetch(FetchDescriptor<Inspiration>(predicate: #Predicate { $0.isDirty }))
         let plans = try context.fetch(FetchDescriptor<PlannedDay>(predicate: #Predicate { $0.isDirty }))
+        let trips = try context.fetch(FetchDescriptor<Trip>(predicate: #Predicate { $0.isDirty }))
 
         // Photos first, so a row never points at a photo the server doesn't have.
         for item in items where item.deletedAt == nil { try await upload(item.imageFile, folder: folder) }
@@ -71,7 +72,8 @@ final class Sync {
         try await upsert("wear_logs", logs, WearLogRow.init)
         try await upsert("custom_styles", styles, StyleRow.init)
         try await upsert("inspirations", inspirations, InspirationRow.init)
-        try await upsert("planned_days", plans, PlanRow.init) // last: before its table exists, only plans fail
+        try await upsert("planned_days", plans, PlanRow.init) // late: before its table exists, only plans fail
+        try await upsert("trips", trips, TripRow.init) // last, for the same reason
 
         // shortcut: the old photo of an edited item stays in storage; add cleanup if storage nears the 1 GB limit.
         let gone = (items.filter { $0.deletedAt != nil }.map(\.imageFile)
@@ -175,8 +177,21 @@ final class Sync {
             row.apply(to: plan)
         }
 
+        let trips: [TripRow] = try await fetch("trips", since: since)
+        for row in trips {
+            let local = try context.fetch(FetchDescriptor<Trip>(predicate: #Predicate { $0.id == row.id })).first
+            guard Sync.remoteWins(row.updatedAt, over: local?.updatedAt) else { continue }
+            let trip = local ?? {
+                let new = Trip(name: row.name, city: row.city, start: .now, end: .now, style: row.style)
+                new.id = row.id
+                context.insert(new)
+                return new
+            }()
+            row.apply(to: trip)
+        }
+
         for date in items.map(\.syncedAt) + outfits.map(\.syncedAt) + logs.map(\.syncedAt) + styles.map(\.syncedAt)
-            + inspirations.map(\.syncedAt) + plans.map(\.syncedAt) {
+            + inspirations.map(\.syncedAt) + plans.map(\.syncedAt) + trips.map(\.syncedAt) {
             newest = max(newest, date)
         }
         if context.hasChanges { try context.save() }
@@ -410,6 +425,42 @@ struct PlanRow: Codable, Sendable {
 
     func apply(to m: PlannedDay) {
         m.day = day; m.itemIDs = itemIDs; m.style = style
+        m.updatedAt = updatedAt; m.deletedAt = deletedAt; m.isDirty = false
+    }
+}
+
+struct TripRow: Codable, Sendable {
+    var id: UUID
+    var name: String
+    var city: String
+    var startDay: String
+    var endDay: String
+    var style: String
+    var updatedAt: Date
+    var deletedAt: Date?
+    var syncedAt: Date = .distantPast
+
+    enum CodingKeys: String, CodingKey {
+        case id, name, city, style
+        case startDay = "start_day", endDay = "end_day"
+        case updatedAt = "updated_at", deletedAt = "deleted_at", syncedAt = "synced_at"
+    }
+
+    init(_ m: Trip) {
+        id = m.id; name = m.name; city = m.city; startDay = m.startDay; endDay = m.endDay; style = m.style
+        updatedAt = m.updatedAt; deletedAt = m.deletedAt
+    }
+
+    func encode(to encoder: any Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id); try c.encode(name, forKey: .name); try c.encode(city, forKey: .city)
+        try c.encode(startDay, forKey: .startDay); try c.encode(endDay, forKey: .endDay)
+        try c.encode(style, forKey: .style); try c.encode(updatedAt, forKey: .updatedAt)
+        try c.encode(deletedAt, forKey: .deletedAt)
+    }
+
+    func apply(to m: Trip) {
+        m.name = name; m.city = city; m.startDay = startDay; m.endDay = endDay; m.style = style
         m.updatedAt = updatedAt; m.deletedAt = deletedAt; m.isDirty = false
     }
 }

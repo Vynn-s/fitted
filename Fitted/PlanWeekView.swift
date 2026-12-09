@@ -1,48 +1,54 @@
 import SwiftData
 import SwiftUI
 
-/// The next 7 days, each with its planned outfit (if any). Opened from Today.
+/// The next 7 days and upcoming trips, each day with its planned outfit (if any). Opened from Today.
 struct PlanWeekView: View {
     @Environment(\.dismiss) private var dismiss
     @Query(filter: #Predicate<Item> { $0.deletedAt == nil && $0.wishlist == false }) private var items: [Item]
     @Query(filter: #Predicate<PlannedDay> { $0.deletedAt == nil }) private var plans: [PlannedDay]
+    @Query(filter: #Predicate<Trip> { $0.deletedAt == nil }, sort: \Trip.startDay) private var trips: [Trip]
     @AppStorage("city") private var city = ""
     @State private var highs: [String: Double] = [:]
+    @State private var path: [Trip] = []
+    @State private var newTrip = false
 
     private var days: [Date] {
         (0..<7).compactMap { Calendar.current.date(byAdding: .day, value: $0, to: .now) }
     }
 
+    private var upcoming: [Trip] { trips.filter { $0.endDay >= TodaySnapshot.today() } }
+
     var body: some View {
-        NavigationStack {
-            List(days, id: \.self) { date in
-                let day = TodaySnapshot.today(date)
-                let pieces = PlannedDay.current(plans, day: day)?.pieces(from: items)
-                NavigationLink {
-                    DayPlanner(date: date, high: highs[day])
-                } label: {
-                    HStack(spacing: 12) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(PlanWeekView.title(date)).font(.headline)
-                            Text(detail(pieces: pieces, high: highs[day]))
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
-                        }
-                        Spacer()
-                        if let pieces {
-                            FlatLayView(items: pieces)
-                                .frame(width: 56, height: 72)
-                                .padding(4)
-                                .background(Color(.lookPanel), in: .rect(cornerRadius: 12))
+        NavigationStack(path: $path) {
+            List {
+                Section("Trips") {
+                    ForEach(upcoming) { trip in
+                        NavigationLink(value: trip) {
+                            DayRow(title: trip.name, detail: "\(trip.dates.count) days · " + TripView.dates(trip), pieces: nil)
                         }
                     }
-                    .frame(minHeight: 60)
+                    Button("New Trip", systemImage: "airplane") { newTrip = true }
+                }
+                Section("This Week") {
+                    ForEach(days, id: \.self) { date in
+                        let day = TodaySnapshot.today(date)
+                        let pieces = PlannedDay.current(plans, day: day)?.pieces(from: items)
+                        NavigationLink {
+                            DayPlanner(date: date, high: highs[day])
+                        } label: {
+                            DayRow(title: PlanWeekView.title(date), detail: detail(pieces: pieces, high: highs[day]), pieces: pieces)
+                        }
+                    }
                 }
             }
-            .navigationTitle("Plan the Week")
+            .navigationTitle("Plan")
             .navigationBarTitleDisplayMode(.inline)
+            .navigationDestination(for: Trip.self) { TripView(trip: $0) }
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+            }
+            .sheet(isPresented: $newTrip) {
+                TripForm { path = [$0] }
             }
             .task { highs = await Weather.weekHighs(city: city) }
         }
@@ -59,9 +65,39 @@ struct PlanWeekView: View {
         return date.formatted(.dateTime.weekday(.wide).month().day())
     }
 
-    static func temperature(_ celsius: Double) -> String {
-        "up to " + Measurement(value: celsius, unit: UnitTemperature.celsius)
-            .formatted(.measurement(width: .abbreviated, usage: .weather))
+    static func temperature(_ celsius: Double) -> String { "up to " + degrees(celsius) }
+
+    /// Whole degrees, in the phone's unit ("14°C" or "57°F").
+    static func degrees(_ celsius: Double) -> String {
+        Measurement(value: celsius, unit: UnitTemperature.celsius)
+            .formatted(.measurement(width: .abbreviated, usage: .weather, numberFormatStyle: .number.precision(.fractionLength(0))))
+    }
+}
+
+/// A day (or trip) in a list: title, a detail line, and a small flat-lay of its outfit.
+struct DayRow: View {
+    let title: String
+    let detail: String
+    let pieces: [Item]?
+
+    var body: some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.headline)
+                Text(detail).font(.subheadline).foregroundStyle(.secondary)
+            }
+            Spacer()
+            if let pieces {
+                FlatLayView(items: pieces)
+                    .frame(width: 56, height: 72)
+                    .padding(4)
+                    .background(Color(.lookPanel), in: .rect(cornerRadius: 12))
+                    .accessibilityHidden(true)
+            }
+        }
+        .frame(minHeight: 60)
+        .accessibilityElement(children: .combine)
+        .accessibilityValue(pieces.map { $0.map(\.label).joined(separator: ", ") } ?? "")
     }
 }
 
@@ -208,21 +244,13 @@ struct DayPlanner: View {
 
     /// One plan per day: planning again replaces it.
     private func save() {
-        let ids = pieces.map(\.id)
-        if let plan {
-            plan.itemIDs = ids
-            plan.style = style
-            plan.updatedAt = .now
-            plan.isDirty = true
-        } else {
-            context.insert(PlannedDay(day: day, itemIDs: ids, style: style))
-        }
+        PlannedDay.set(day, itemIDs: pieces.map(\.id), style: style, plans: plans, context: context)
         planned += 1
     }
 }
 
 #Preview {
     PlanWeekView()
-        .modelContainer(for: [Item.self, CustomStyle.self, Outfit.self, WearLog.self, Inspiration.self, PlannedDay.self],
+        .modelContainer(for: [Item.self, CustomStyle.self, Outfit.self, WearLog.self, Inspiration.self, PlannedDay.self, Trip.self],
                         inMemory: true)
 }

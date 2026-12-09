@@ -34,6 +34,48 @@ enum Weather {
         return highs
     }
 
+    /// A city as the weather service knows it: its name ("Tokyo") and full name ("Tokyo, Japan"),
+    /// to confirm a trip's destination. Nil when nothing matches or there's no network.
+    static func findCity(_ city: String) async -> (name: String, fullName: String)? {
+        let city = city.trimmingCharacters(in: .whitespaces)
+        guard !city.isEmpty, let match = await search(city) else { return nil }
+        return (match.name, [match.name, match.country].compactMap(\.self).joined(separator: ", "))
+    }
+
+    /// Highs for a trip's days at its destination, keyed by local date. A trip past the 16-day forecast
+    /// gets the same dates last year instead, as a guide; `lastYear` says which.
+    static func tripHighs(city: String, dates: [Date]) async -> (highs: [String: Double], lastYear: Bool) {
+        guard let first = dates.first, let last = dates.last, let place = await place(named: city) else { return ([:], false) }
+        let lastYear = !forecastReaches(last)
+        let shift = lastYear ? -1 : 0
+        func day(_ date: Date) -> String {
+            TodaySnapshot.today(Calendar.current.date(byAdding: .year, value: shift, to: date)!)
+        }
+        struct Daily: Decodable {
+            struct Days: Decodable { let time: [String]; let apparent_temperature_max: [Double?] }
+            let daily: Days
+        }
+        let url = lastYear ? "https://archive-api.open-meteo.com/v1/archive" : "https://api.open-meteo.com/v1/forecast"
+        let result: Daily? = await get(url, [
+            "latitude": String(format: "%.1f", place.latitude),
+            "longitude": String(format: "%.1f", place.longitude),
+            "daily": "apparent_temperature_max", "timezone": "auto",
+            "start_date": day(first), "end_date": day(last),
+        ])
+        guard let daily = result?.daily else { return ([:], lastYear) }
+        let byDay = Dictionary(zip(daily.time, daily.apparent_temperature_max), uniquingKeysWith: { a, _ in a })
+        var highs: [String: Double] = [:]
+        for date in dates { highs[TodaySnapshot.today(date)] = byDay[day(date)] ?? nil }
+        return (highs, lastYear)
+    }
+
+    /// Open-Meteo forecasts 16 days, today included.
+    static func forecastReaches(_ date: Date, now: Date = .now) -> Bool {
+        let calendar = Calendar.current
+        let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: date)).day ?? 0
+        return days <= 15
+    }
+
     private static func currentPlace() async -> CLLocationCoordinate2D? {
         do {
             for try await update in CLLocationUpdate.liveUpdates() {
@@ -46,13 +88,16 @@ enum Weather {
         return nil
     }
 
-    private static func place(named city: String) async -> CLLocationCoordinate2D? {
-        struct Search: Decodable {
-            struct Match: Decodable { let latitude, longitude: Double }
-            let results: [Match]?
-        }
+    private struct Match: Decodable { let name: String; let country: String?; let latitude, longitude: Double }
+
+    private static func search(_ city: String) async -> Match? {
+        struct Search: Decodable { let results: [Match]? }
         let search: Search? = await get("https://geocoding-api.open-meteo.com/v1/search", ["name": city, "count": "1"])
-        return search?.results?.first.map { CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude) }
+        return search?.results?.first
+    }
+
+    private static func place(named city: String) async -> CLLocationCoordinate2D? {
+        await search(city).map { CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude) }
     }
 
     private static func get<T: Decodable>(_ url: String, _ query: [String: String]) async -> T? {

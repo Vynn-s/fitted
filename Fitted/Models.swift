@@ -201,10 +201,65 @@ final class PlannedDay: SoftDeletable {
         plans.filter { $0.day == day && $0.deletedAt == nil }.max { $0.updatedAt < $1.updatedAt }
     }
 
+    /// Plans `day`, replacing its plan if it has one.
+    @MainActor static func set(_ day: String, itemIDs: [UUID], style: String?, plans: [PlannedDay], context: ModelContext) {
+        if let plan = current(plans, day: day) {
+            plan.itemIDs = itemIDs
+            plan.style = style
+            plan.updatedAt = .now
+            plan.isDirty = true
+        } else {
+            context.insert(PlannedDay(day: day, itemIDs: itemIDs, style: style))
+        }
+    }
+
     /// The plan's pieces, or nil if any of them has since been deleted.
     func pieces(from items: [Item]) -> [Item]? {
         let found = itemIDs.compactMap { id in items.first { $0.id == id } }
         return found.count == itemIDs.count && !found.isEmpty ? found : nil
+    }
+}
+
+/// A trip away. Each of its days is planned as a PlannedDay, so Today and the widget show it on the day.
+@Model
+final class Trip: SoftDeletable {
+    @Attribute(.unique) var id: UUID
+    var name: String
+    var city: String
+    var startDay: String // local "yyyy-MM-dd", like PlannedDay.day
+    var endDay: String
+    var style: String
+    var updatedAt: Date
+    var deletedAt: Date?
+    var isDirty: Bool
+
+    init(name: String, city: String, start: Date, end: Date, style: String) {
+        self.id = UUID()
+        self.name = name
+        self.city = city
+        self.startDay = TodaySnapshot.today(start)
+        self.endDay = TodaySnapshot.today(end)
+        self.style = style
+        self.updatedAt = .now
+        self.isDirty = true
+    }
+
+    var start: Date { Trip.date(startDay) }
+    var end: Date { Trip.date(endDay) }
+
+    /// Every day of the trip, first to last.
+    var dates: [Date] { Trip.dates(from: start, to: end) }
+
+    static func dates(from start: Date, to end: Date) -> [Date] {
+        let calendar = Calendar.current
+        let first = calendar.startOfDay(for: start), last = calendar.startOfDay(for: end)
+        guard first <= last else { return [first] }
+        return (0...(calendar.dateComponents([.day], from: first, to: last).day ?? 0))
+            .compactMap { calendar.date(byAdding: .day, value: $0, to: first) }
+    }
+
+    static func date(_ day: String) -> Date {
+        (try? Date.ISO8601FormatStyle(timeZone: .current).year().month().day().parse(day)) ?? .now
     }
 }
 

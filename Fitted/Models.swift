@@ -175,3 +175,24 @@ final class WearLog: SoftDeletable {
         logs.filter { $0.deletedAt == nil }.flatMap(\.itemIDs).reduce(into: [:]) { $0[$1, default: 0] += 1 }
     }
 }
+
+/// An outfit photo imported from Photos, tagged by style. Not part of the closet.
+@Model
+final class Inspiration: SoftDeletable {
+    @Attribute(.unique) var id: UUID
+    var imageFile: String // JPEG in ImageStore
+    var styles: [String]
+    var createdAt: Date
+    var updatedAt: Date
+    var deletedAt: Date?
+    var isDirty: Bool
+
+    init(id: UUID, imageFile: String) {
+        self.id = id
+        self.imageFile = imageFile
+        self.styles = []
+        self.createdAt = .now
+        self.updatedAt = .now
+        self.isDirty = true
+    }
+}

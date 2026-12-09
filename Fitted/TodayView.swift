@@ -12,8 +12,12 @@ struct TodayView: View {
     @AppStorage("todayStyle") private var style = "Casual"
     @AppStorage("city") private var city = ""
     @AppStorage("noRepeatDays") private var noRepeatDays = 3
+    @AppStorage("aiPicks") private var aiPicks = true
 
     @State private var outfits: [[Item]] = []
+    @State private var reasons: [String] = []
+    @State private var thinking = false
+    @State private var shuffles = 0 // an AI answer for an older shuffle is dropped
     @State private var shownKey = ""
     @State private var locks: Set<UUID> = []
     @State private var high: Double?
@@ -24,7 +28,7 @@ struct TodayView: View {
     /// Suggestions are remade only when this changes, so logging a wear doesn't swap the outfit you just picked.
     private var key: String {
         let edited = items.map(\.updatedAt).max()?.timeIntervalSince1970 ?? 0
-        return "\(day)|\(style)|\(high ?? -999)|\(noRepeatDays)|\(items.count)|\(edited)"
+        return "\(day)|\(style)|\(high ?? -999)|\(noRepeatDays)|\(items.count)|\(edited)|\(aiPicks)"
     }
 
     var body: some View {
@@ -33,10 +37,20 @@ struct TodayView: View {
                 Section {
                     Label(weatherText, systemImage: "thermometer.medium")
                 } footer: {
-                    if !outfits.isEmpty { Text("Tap a piece to keep it, then shuffle the rest.") }
+                    if thinking {
+                        Label("Apple Intelligence is picking…", systemImage: "sparkles")
+                    } else if !outfits.isEmpty {
+                        Text("Tap a piece to keep it, then shuffle the rest.")
+                    }
                 }
                 ForEach(outfits.indices, id: \.self) { index in
-                    Section { card(outfits[index]) }
+                    Section {
+                        card(outfits[index])
+                    } footer: {
+                        if let reason = reasons.indices.contains(index) ? reasons[index] : nil, !reason.isEmpty {
+                            Label(reason, systemImage: "sparkles")
+                        }
+                    }
                 }
                 if outfits.isEmpty {
                     ContentUnavailableView("No \(style) outfit yet", systemImage: "tshirt",
@@ -146,9 +160,26 @@ struct TodayView: View {
 
     private func shuffle() {
         shownKey = key
-        outfits = SuggestionEngine.suggest(
+        shuffles += 1
+        let useAI = aiPicks && AIPicker.availability == .available
+        // The first 3 of a longer list are the same 3 the rules alone would give, so they can show right away.
+        let candidates = SuggestionEngine.suggest(
             items: items, style: style, tempC: high,
             recentlyWorn: SuggestionEngine.recentlyWorn(logs, days: noRepeatDays),
-            locked: items.filter { locks.contains($0.id) })
+            locked: items.filter { locks.contains($0.id) }, count: useAI ? 15 : 3)
+        outfits = Array(candidates.prefix(3))
+        reasons = []
+        thinking = false
+        guard useAI, !candidates.isEmpty else { return }
+        let shuffle = shuffles
+        thinking = true
+        Task {
+            let picks = await AIPicker.pick(from: candidates, style: style, tempC: high)
+            guard shuffle == shuffles else { return }
+            thinking = false
+            guard let picks else { return }
+            outfits = picks.map(\.outfit)
+            reasons = picks.map(\.reason)
+        }
     }
 }

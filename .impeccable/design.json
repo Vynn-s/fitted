@@ -1,0 +1,275 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-09T11:46:41.030314+00:00",
+  "title": "Design System: Fitted",
+  "extensions": {
+    "colorMeta": {
+      "ink": {
+        "role": "primary",
+        "displayName": "Ink",
+        "canonical": "Color.primary (label); white in dark mode",
+        "tonalRamp": [
+          "#000000",
+          "#1C1C1E",
+          "#2C2C2E",
+          "#3A3A3C",
+          "#636366",
+          "#AEAEB2",
+          "#D1D1D6",
+          "#F2F2F7"
+        ]
+      },
+      "accent-red": {
+        "role": "primary",
+        "displayName": "Accent Tint (default Red)",
+        "canonical": "Color.red via .tint; user-selectable",
+        "tonalRamp": [
+          "#5C0F0B",
+          "#8A1610",
+          "#B81E16",
+          "#E0271D",
+          "#FF3B30",
+          "#FF6B63",
+          "#FF9F99",
+          "#FFD3D0"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "canonical": "UIColor.systemBackground",
+        "tonalRamp": [
+          "#E5E5EA",
+          "#EBEBF0",
+          "#F2F2F7",
+          "#F5F5F9",
+          "#F8F8FA",
+          "#FAFAFC",
+          "#FDFDFE",
+          "#FFFFFF"
+        ]
+      },
+      "look-panel": {
+        "role": "neutral",
+        "displayName": "Look Panel Grey",
+        "canonical": "UIColor.systemGray6 (light)",
+        "tonalRamp": [
+          "#1C1C1E",
+          "#2C2C2E",
+          "#3A3A3C",
+          "#636366",
+          "#AEAEB2",
+          "#D1D1D6",
+          "#E5E5EA",
+          "#F2F2F7"
+        ]
+      },
+      "look-panel-dark": {
+        "role": "neutral",
+        "displayName": "Look Panel Grey (dark)",
+        "canonical": "UIColor.systemGray5 (dark)",
+        "tonalRamp": [
+          "#000000",
+          "#1C1C1E",
+          "#2C2C2E",
+          "#3A3A3C",
+          "#48484A",
+          "#636366",
+          "#8E8E93",
+          "#AEAEB2"
+        ]
+      },
+      "disabled-fill": {
+        "role": "neutral",
+        "displayName": "Disabled Grey",
+        "canonical": "UIColor.systemGray5",
+        "tonalRamp": [
+          "#2C2C2E",
+          "#3A3A3C",
+          "#636366",
+          "#8E8E93",
+          "#AEAEB2",
+          "#C7C7CC",
+          "#D1D1D6",
+          "#E5E5EA"
+        ]
+      },
+      "secondary-text": {
+        "role": "neutral",
+        "displayName": "Secondary Text",
+        "canonical": "Color.secondary (secondaryLabel)",
+        "tonalRamp": [
+          "#3C3C43",
+          "#3C3C43CC",
+          "#3C3C4399",
+          "#3C3C434D",
+          "#3C3C432E",
+          "#3C3C431F",
+          "#3C3C4314",
+          "#3C3C430A"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "look-number": {
+        "displayName": "Look Number",
+        "purpose": "Font.lookNumber: 'Look 1 of 3' above each outfit."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Ink Button labels."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "List rows and forms."
+      },
+      "subheadline": {
+        "displayName": "Subheadline",
+        "purpose": "Style tabs and the Saved capsule, semibold."
+      },
+      "footnote": {
+        "displayName": "Footnote",
+        "purpose": "Notes under outfits and in the editor."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Closet grid captions and badges."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "ink-press",
+        "value": ".snappy(duration: 0.15), scale 0.98, opacity 0.75",
+        "purpose": "Ink Button press."
+      },
+      {
+        "name": "piece-arrive",
+        "value": ".bouncy(duration: 0.4), scale 0.8 + opacity",
+        "purpose": "Flat-lay pieces spring in."
+      },
+      {
+        "name": "tray-select",
+        "value": ".bouncy(duration: 0.3), scale 1.06",
+        "purpose": "Chosen piece in Build trays."
+      },
+      {
+        "name": "grid-reflow",
+        "value": ".smooth",
+        "purpose": "Closet grid filter changes."
+      },
+      {
+        "name": "arrival-highlight",
+        "value": "accent 3pt stroke + scale 1.05, 1.6s",
+        "purpose": "New or bought closet item."
+      },
+      {
+        "name": "look-swap",
+        "value": "blurReplace",
+        "purpose": "Today shuffle and add-item editor entry."
+      },
+      {
+        "name": "scan-line",
+        "value": "easeInOut 1.4s repeatForever",
+        "purpose": "Background removal in progress."
+      },
+      {
+        "name": "reduce-motion",
+        "value": "opacity / easeInOut(0.2)",
+        "purpose": "Replaces every movement when Reduce Motion is on."
+      }
+    ],
+    "breakpoints": []
+  },
+  "components": [
+    {
+      "name": "Ink Button",
+      "kind": "button",
+      "refersTo": "button-ink",
+      "description": "Full-width main action on a look; inverts in dark mode.",
+      "html": "<button class=\"ds-btn-ink\">Wearing This</button>",
+      "css": ".ds-btn-ink{width:100%;min-height:50px;background:#000;color:#fff;font:600 17px -apple-system,system-ui,sans-serif;border:none;border-radius:14px;transition:transform .15s,opacity .15s;cursor:pointer}.ds-btn-ink:active{transform:scale(.98);opacity:.75}.ds-btn-ink:focus-visible{outline:3px solid #FF3B30;outline-offset:2px}.ds-btn-ink:disabled{background:#E5E5EA;color:rgba(60,60,67,.6)}"
+    },
+    {
+      "name": "Bordered Secondary Button",
+      "kind": "button",
+      "refersTo": "button-ink",
+      "description": "System .bordered, large; sits beside the Ink Button.",
+      "html": "<button class=\"ds-btn-bordered\">AI Picture</button>",
+      "css": ".ds-btn-bordered{min-height:50px;padding:0 20px;background:rgba(255,59,48,.15);color:#FF3B30;font:500 17px -apple-system,system-ui,sans-serif;border:none;border-radius:14px;cursor:pointer}.ds-btn-bordered:active{opacity:.7}.ds-btn-bordered:focus-visible{outline:3px solid #FF3B30;outline-offset:2px}"
+    },
+    {
+      "name": "Item Thumb",
+      "kind": "card",
+      "refersTo": "item-thumb",
+      "description": "Square grey tile holding a cut-out; accent outline when selected.",
+      "html": "<div class=\"ds-thumb\"></div><div class=\"ds-thumb ds-thumb-on\"></div>",
+      "css": ".ds-thumb{display:inline-block;width:105px;aspect-ratio:1;background:#F2F2F7;border-radius:12px;margin:6px;transition:transform .3s}.ds-thumb-on{box-shadow:inset 0 0 0 3px #FF3B30;transform:scale(1.05)}"
+    },
+    {
+      "name": "Look Panel",
+      "kind": "custom",
+      "refersTo": "look-panel",
+      "description": "Full-width grey sheet behind the 3:4 flat-lay, with the look number above.",
+      "html": "<div class=\"ds-look\"><h2 class=\"ds-look-num\">Look 1 <span>of 3</span></h2><div class=\"ds-panel\"><div class=\"ds-canvas\"></div></div></div>",
+      "css": ".ds-look-num{font:700 28px -apple-system,system-ui,sans-serif;margin:0 16px 8px}.ds-look-num span{color:rgba(60,60,67,.3)}.ds-panel{background:#F2F2F7;padding:12px 0}.ds-canvas{height:320px;aspect-ratio:3/4;margin:0 auto}"
+    },
+    {
+      "name": "Style Tabs",
+      "kind": "nav",
+      "description": "Semibold subheadline tabs; chosen tab in tint with a 2pt underline.",
+      "html": "<nav class=\"ds-tabs\"><button class=\"ds-tab ds-tab-on\">Casual</button><button class=\"ds-tab\">Work</button></nav>",
+      "css": ".ds-tabs{display:flex;gap:20px;padding:0 16px}.ds-tab{background:none;border:none;padding:6px 0;font:600 15px -apple-system,system-ui,sans-serif;color:rgba(60,60,67,.6);cursor:pointer}.ds-tab-on{color:#FF3B30;box-shadow:inset 0 -2px 0 #FF3B30}.ds-tab:focus-visible{outline:2px solid #FF3B30}"
+    },
+    {
+      "name": "Saved Capsule",
+      "kind": "chip",
+      "description": "Inline confirmation that slides up after saving a built outfit.",
+      "html": "<span class=\"ds-capsule\">&#10003; Saved to your outfits</span>",
+      "css": ".ds-capsule{display:inline-block;padding:10px 16px;background:#fff;border-radius:999px;font:600 15px -apple-system,system-ui,sans-serif;color:#000}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Pocket Lookbook",
+    "overview": "Fitted is a calm black-and-white lookbook living inside a standard iPhone app. The clothes are the only real color on screen: cut-outs sit on a light grey sheet, the main action is a solid ink button, and everything else (tabs, lists, sheets, pickers, toggles) is plain iOS. The identity comes from type weight, the grey look panel, one user-chosen accent, and gentle motion, never from custom chrome.\n\nDensity is iOS-normal. Motion is short and springy when pieces arrive and turns into a simple crossfade when Reduce Motion is on. Feedback is earned: haptics for small taps, Apple's own chime only for the three big completions.",
+    "keyCharacteristics": [
+      "Black, white and system greys; one accent tint, red by default, user-selectable.",
+      "System font (SF) only, through Dynamic Type styles.",
+      "Rounded continuous corners on thumbs, buttons and photos.",
+      "Native navigation, lists, sheets and controls left standard.",
+      "Sound only on major completions, haptics on small taps, both switchable."
+    ],
+    "rules": [
+      {
+        "name": "The Clothes Are the Color Rule",
+        "body": "Surfaces stay black, white and grey so the user's own pieces carry the color.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Tint Rule",
+        "body": "There is exactly one accent, set once at the app root with `.tint`. It marks selection and state, never decoration.",
+        "section": "colors"
+      },
+      {
+        "name": "The System Font Rule",
+        "body": "Only SF through text styles, so Dynamic Type scales every word.",
+        "section": "typography"
+      }
+    ],
+    "dos": [
+      "Do use `Font.lookNumber`, `lookPanel()`, `InkButtonStyle` and `ItemThumb` for new outfit surfaces.",
+      "Do use `.tint` for selection and state, and only there.",
+      "Do keep native navigation, lists, sheets and controls standard.",
+      "Do give every animation a Reduce Motion fallback (opacity or a plain ease).",
+      "Do use `.haptic` for small taps and keep `Sound.done()` for major completions only."
+    ],
+    "donts": [
+      "Don't add serif, custom or non-system fonts.",
+      "Don't add custom sound files; use Apple's system sounds.",
+      "Don't play a sound on ordinary taps.",
+      "Don't introduce a second accent or hard-coded brand colors for chrome.",
+      "Don't restyle system navigation, tab bars or form controls.",
+      "Don't use square-cornered buttons or thumbnails."
+    ]
+  }
+}

@@ -9,7 +9,8 @@ struct BuildView: View {
     @State private var selection: [ClothingCategory: UUID] = [:]
     @State private var picking: ClothingCategory?
     @State private var picked: (id: UUID?, category: ClothingCategory)? // applied once the sheet is gone, so the piece's spring shows
-    @State private var saved = false
+    @State private var saved = false // shows "Saved" over the flat-lay for a moment
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var completions = 0 // haptic trigger
 
     private func selected(_ category: ClothingCategory) -> Item? {
@@ -24,26 +25,31 @@ struct BuildView: View {
             List {
                 Section {
                     FlatLayView(items: chosen)
-                        .frame(height: 300)
+                        .frame(height: 230) // short enough that the first rows of pieces show without scrolling
                         .lookPanel()
                         .overlay {
-                            if chosen.isEmpty { Text("Your outfit shows up here.").foregroundStyle(.secondary) }
-                        }
-                        .listRowInsets(EdgeInsets())
-                }
-                Section {
-                    ForEach(ClothingCategory.allCases) { category in
-                        Button { picking = category } label: {
-                            LabeledContent {
-                                Text(selected(category)?.label ?? "None")
-                                    .contentTransition(.opacity)
-                            } label: {
-                                Text(category.title).foregroundStyle(Color.primary)
+                            if chosen.isEmpty, !saved {
+                                Text(items.isEmpty ? "Add clothes in the Closet tab first." : "Tap pieces below to build an outfit.").foregroundStyle(.secondary)
                             }
                         }
-                    }
+                        .overlay(alignment: .bottom) {
+                            if saved {
+                                Label("Saved to your outfits", systemImage: "checkmark.circle.fill")
+                                    .font(.subheadline.weight(.semibold))
+                                    .padding(.horizontal, 16)
+                                    .padding(.vertical, 10)
+                                    .background(.background, in: .capsule)
+                                    .padding(.bottom, 16)
+                                    .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+                            }
+                        }
+                        .listRowInsets(EdgeInsets())
                 } footer: {
-                    if !isComplete { Text("Pick shoes plus a top and bottom, or shoes plus a one-piece.") }
+                    if !isComplete, !saved { Text("Pick shoes plus a top and bottom, or shoes plus a one-piece.") }
+                }
+                ForEach(ClothingCategory.allCases) { category in
+                    let pieces = items.filter { $0.categoryValue == category }
+                    if !pieces.isEmpty { tray(category, pieces) }
                 }
             }
             .navigationTitle("Build")
@@ -64,10 +70,42 @@ struct BuildView: View {
             }
             .haptic(.impact(weight: .light), trigger: selection)
             .haptic(.success, trigger: completions)
-            .alert("Outfit saved", isPresented: $saved) {
-                Button("OK") {}
-            } message: {
-                Text("You'll find it in the Saved tab.")
+        }
+    }
+
+    /// One scrolling row of pieces per category. Tap to put a piece on, tap again to take it off.
+    private func tray(_ category: ClothingCategory, _ pieces: [Item]) -> some View {
+        Section {
+            ScrollView(.horizontal) {
+                LazyHStack(spacing: 10) {
+                    ForEach(pieces) { item in
+                        let on = selection[category] == item.id
+                        Button { choose(on ? nil : item.id, for: category) } label: {
+                            ItemThumb(item: item)
+                                .frame(width: 76)
+                                .overlay {
+                                    if on { RoundedRectangle(cornerRadius: 12).stroke(.tint, lineWidth: 3) }
+                                }
+                                .scaleEffect(on && !reduceMotion ? 1.06 : 1)
+                                .animation(reduceMotion ? nil : .bouncy(duration: 0.3), value: on)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(on ? .isSelected : [])
+                        .accessibilityHint(on ? "Takes it off the outfit" : "Adds it to the outfit")
+                    }
+                }
+                .padding(.horizontal)
+                .padding(.vertical, 6)
+            }
+            .scrollIndicators(.hidden)
+            .listRowInsets(EdgeInsets())
+        } header: {
+            HStack {
+                Text(category.title)
+                Spacer()
+                if pieces.count > 6 {
+                    Button("See All") { picking = category }.font(.subheadline).textCase(nil)
+                }
             }
         }
     }
@@ -88,9 +126,15 @@ struct BuildView: View {
 
     private func save() {
         context.insert(Outfit(itemIDs: chosen.map(\.id)))
-        selection = [:]
-        saved = true
         Sound.done()
+        withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .smooth) {
+            selection = [:]
+            saved = true
+        }
+        Task {
+            try? await Task.sleep(for: .seconds(2))
+            withAnimation(.easeOut(duration: 0.3)) { saved = false }
+        }
     }
 }
 

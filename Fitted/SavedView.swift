@@ -9,6 +9,7 @@ struct SavedView: View {
     private var logs: [WearLog]
 
     @State private var showHistory = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// Deleted items drop out of old outfits and history.
     private func pieces(_ ids: [UUID]) -> [Item] { ids.compactMap { id in items.first { $0.id == id } } }
@@ -46,6 +47,7 @@ struct SavedView: View {
                                            description: Text("Make one in the Build tab."))
                 }
             }
+            .animation(reduceMotion ? .easeInOut(duration: 0.2) : .smooth, value: showHistory)
             .navigationTitle("Saved")
             .toolbar {
                 ToolbarItem(placement: .principal) {

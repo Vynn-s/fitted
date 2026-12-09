@@ -226,7 +226,7 @@ struct ItemThumb: View {
 
     var body: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 12).fill(Color(.secondarySystemBackground))
+            RoundedRectangle(cornerRadius: 12).fill(Color(.lookPanel)) // stands out from list rows in dark mode too
             if let image = ImageStore.load(item.imageFile) {
                 Image(uiImage: image).resizable().scaledToFit().padding(8)
             }

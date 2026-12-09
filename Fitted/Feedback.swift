@@ -18,8 +18,9 @@ enum Sound {
 
 extension View {
     /// A system haptic for `trigger`'s changes, unless haptics are off in Settings.
-    func haptic(_ feedback: SensoryFeedback, trigger: some Equatable) -> some View {
-        modifier(Haptic(feedback: feedback, trigger: trigger))
+    func haptic<T: Equatable>(_ feedback: SensoryFeedback, trigger: T,
+                              when: @escaping (T, T) -> Bool = { _, _ in true }) -> some View {
+        modifier(Haptic(feedback: feedback, trigger: trigger, when: when))
     }
 }
 
@@ -27,8 +28,9 @@ private struct Haptic<Trigger: Equatable>: ViewModifier {
     @AppStorage("haptics") private var on = true
     let feedback: SensoryFeedback
     let trigger: Trigger
+    let when: (Trigger, Trigger) -> Bool
 
     func body(content: Content) -> some View {
-        content.sensoryFeedback(trigger: trigger) { _, _ in on ? feedback : nil }
+        content.sensoryFeedback(trigger: trigger) { old, new in on && when(old, new) ? feedback : nil }
     }
 }

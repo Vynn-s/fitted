@@ -80,6 +80,7 @@ struct BuildView: View {
         context.insert(Outfit(itemIDs: chosen.map(\.id)))
         selection = [:]
         saved = true
+        Sound.done()
     }
 }
 

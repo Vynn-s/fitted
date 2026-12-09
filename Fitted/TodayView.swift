@@ -109,10 +109,9 @@ struct TodayView: View {
                         guard !chosen else { return }
                         locks = []
                         style = name
-                        Sound.tick.play()
                     } label: {
                         Text(name)
-                            .capsLabel()
+                            .font(.subheadline.weight(.semibold))
                             .foregroundStyle(chosen ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
                             .padding(.vertical, 6)
                             .overlay(alignment: .bottom) {
@@ -135,7 +134,7 @@ struct TodayView: View {
     private func card(_ pieces: [Item], number: Int) -> some View {
         let ids = pieces.map(\.id)
         let worn = logs.contains { Calendar.current.isDateInToday($0.wornOn) && Set($0.itemIDs) == Set(ids) }
-        Text("LOOK \(number) \(Text("/ \(outfits.count)").foregroundStyle(.tertiary))")
+        Text("Look \(number) \(Text("of \(outfits.count)").foregroundStyle(.tertiary))")
             .font(.lookNumber)
             .accessibilityLabel("Look \(number) of \(outfits.count)")
             .listRowSeparator(.hidden)
@@ -172,7 +171,7 @@ struct TodayView: View {
         Button {
             context.insert(WearLog(itemIDs: ids))
             wears += 1
-            Sound.done.play()
+            Sound.done()
         } label: {
             Label(worn ? "Worn Today" : "Wearing This", systemImage: worn ? "checkmark" : "hanger")
                 .contentTransition(.symbolEffect(.replace))
@@ -184,7 +183,6 @@ struct TodayView: View {
 
     /// One lock per spot: a new lock replaces whatever it can't be worn with.
     private func toggleLock(_ item: Item) {
-        Sound.lock.play()
         if locks.remove(item.id) != nil { return }
         let category = item.categoryValue
         let clashes: Set<ClothingCategory> = switch category {
@@ -205,7 +203,6 @@ struct TodayView: View {
             items: items, style: style, tempC: high,
             recentlyWorn: SuggestionEngine.recentlyWorn(logs, days: noRepeatDays),
             locked: items.filter { locks.contains($0.id) }, count: useAI ? 15 : 3)
-        if !outfits.isEmpty { Sound.tick.play() }
         withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .smooth) { outfits = Array(candidates.prefix(3)) }
         reasons = []
         thinking = false

@@ -64,6 +64,7 @@ struct ItemEditor: View {
     @Environment(\.dismiss) private var dismiss
     @Query(filter: #Predicate<CustomStyle> { $0.deletedAt == nil }, sort: \CustomStyle.name)
     private var customStyles: [CustomStyle]
+    @Query(filter: #Predicate<WearLog> { $0.deletedAt == nil }) private var logs: [WearLog]
 
     private let item: Item?
     @State private var cutOut: Bool
@@ -166,6 +167,21 @@ struct ItemEditor: View {
                           format: .currency(code: Locale.current.currency?.identifier ?? "USD"))
                     .keyboardType(.decimalPad)
                 TextField("Notes", text: $draft.notes, axis: .vertical)
+            }
+
+            if let item {
+                let wears = WearLog.wearCounts(logs)[item.id] ?? 0
+                Section {
+                    LabeledContent("Times worn", value: wears.formatted())
+                    if draft.pricePaid != nil {
+                        LabeledContent("Cost per wear", value: Item.costPerWear(price: draft.pricePaid, wears: wears)
+                            .map(Item.money) ?? "Not worn yet")
+                    }
+                } header: {
+                    Text("Wear")
+                } footer: {
+                    if draft.pricePaid == nil { Text("Add the price paid to see the cost per wear.") }
+                }
             }
 
             if item != nil {

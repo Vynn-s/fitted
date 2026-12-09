@@ -6,7 +6,9 @@ struct ClosetView: View {
     private var items: [Item]
     @Query(filter: #Predicate<CustomStyle> { $0.deletedAt == nil }, sort: \CustomStyle.name)
     private var customStyles: [CustomStyle]
+    @Query(filter: #Predicate<WearLog> { $0.deletedAt == nil }) private var logs: [WearLog]
 
+    @State private var sortByCost = false
     @State private var category: ClothingCategory?
     @State private var style: String?
     @State private var color: String?
@@ -14,11 +16,24 @@ struct ClosetView: View {
     @State private var editing: Item?
 
     private var filtered: [Item] {
-        items.filter {
+        let list = items.filter {
             (category == nil || $0.category == category?.rawValue)
                 && (style == nil || $0.styles.contains(style ?? ""))
                 && (color == nil || ColorInfo.name($0.colorHex) == color)
         }
+        guard sortByCost else { return list }
+        let wears = WearLog.wearCounts(logs)
+        return list.sorted {
+            Item.costPerWearRank(price: $0.pricePaid, wears: wears[$0.id] ?? 0)
+                > Item.costPerWearRank(price: $1.pricePaid, wears: wears[$1.id] ?? 0)
+        }
+    }
+
+    /// Shown under each photo while sorting by cost per wear.
+    private func costCaption(_ item: Item, _ wears: [UUID: Int]) -> String {
+        guard item.pricePaid != nil else { return "No price" }
+        return Item.costPerWear(price: item.pricePaid, wears: wears[item.id] ?? 0).map { "\(Item.money($0))/wear" }
+            ?? "Not worn yet"
     }
 
     private var isFiltering: Bool { category != nil || style != nil || color != nil }
@@ -36,11 +51,21 @@ struct ClosetView: View {
                         Button("Clear Filters", action: clearFilters)
                     }
                 } else {
+                    let wears = WearLog.wearCounts(logs)
                     ScrollView {
                         LazyVGrid(columns: [GridItem(.adaptive(minimum: 105), spacing: 12)], spacing: 12) {
                             ForEach(filtered) { item in
-                                Button { editing = item } label: { ItemThumb(item: item) }
-                                    .buttonStyle(.plain)
+                                Button { editing = item } label: {
+                                    VStack(spacing: 4) {
+                                        ItemThumb(item: item)
+                                        if sortByCost {
+                                            Text(costCaption(item, wears))
+                                                .font(.caption)
+                                                .foregroundStyle(.secondary)
+                                        }
+                                    }
+                                }
+                                .buttonStyle(.plain)
                             }
                         }
                         .padding()
@@ -80,6 +105,7 @@ struct ClosetView: View {
                 ForEach(ColorInfo.names, id: \.self) { Text($0).tag(Optional($0)) }
             }
             .pickerStyle(.menu)
+            Toggle("Sort by Cost per Wear", systemImage: "dollarsign.circle", isOn: $sortByCost)
             if isFiltering { Button("Clear Filters", role: .destructive, action: clearFilters) }
         } label: {
             Label("Filter", systemImage: isFiltering ? "line.3.horizontal.decrease.circle.fill"

@@ -90,3 +90,54 @@ Each one ends with something usable on the phone.
 - Vision cut-outs can struggle with clothes on a busy background → advise shooting on a plain surface; allow retake.
 - Supabase project pauses after 7 days idle → first sync after a pause may fail until it's restored from the dashboard.
 - Shipping the anon key in a public repo is normal for Supabase **only** because RLS is on. RLS must be enabled before the repo goes public.
+
+---
+
+# v2 Plan (drafted 2026-12-09)
+
+Order: **cost per wear → wishlist → AI suggestions → inspiration.** Each milestone gets its own branch and pull request.
+
+| # | Feature | Changes Supabase? | Why this spot |
+|---|---|---|---|
+| M6 | Cost per wear | No | Uses `pricePaid` and `WearLog`, which we already save and sync. Smallest. |
+| M7 | Wishlist and budget | Yes: 2 new columns on `items` | A wishlist piece is just an `Item` with a flag, so it reuses the camera cut-out, editor, grid, photo upload and sync. |
+| M8 | AI suggestions | No | Makes the morning pick better (the app's main job). The rules stay as the safety net. |
+| M9 | Inspiration folder | Yes: new table | Least tied to "what do I wear today", and full photos are the biggest drain on the 1 GB free storage. |
+
+### M6 — Cost per wear
+- Times worn = saved wear logs that include the item (deleted logs don't count).
+- Item screen shows times worn, and cost per wear when it has a price ("Not worn yet" at 0 wears).
+- Closet: sort by cost per wear (to spot what's not earning its keep).
+- Money shown in the phone's own currency.
+- Small test: the math, 0 wears, no price, deleted logs ignored.
+- Limit: wears before you started using Fitted aren't counted.
+**Done when:** an item with a price shows the right cost per wear on your iPhone, and it drops after you tap "Wearing this" on an outfit with that item.
+
+### M7 — Wishlist and budget
+- Supabase migration `supabase/m7_wishlist.sql`: `items` gets `wishlist boolean not null default false` and `link text`. Every existing row becomes `wishlist = false`, so your current clothes stay in the closet. **Run it before installing the M7 build**, otherwise syncing fails until you do.
+- Paste a store link → Apple's LinkPresentation (the same thing Messages uses for link previews) fetches the title and picture: one request for the page you pasted, no crawling. You type the price; stores don't hand it out without scraping. If the store blocks the preview, take a screenshot and use the normal photo cut-out instead.
+- Same editor as closet items (category, color, styles, warmth), and the price goes in the existing price field.
+- Wishlist list (in the Closet tab, Closet / Wishlist switch): budget slider, saved on the phone, hides anything over budget.
+- "Goes with N items you own": counts closet items in the other slots that share a style and pass the color rule (at most one bold color). Same rules as Today.
+- "Bought it" turns it into a closet item; the price becomes the price paid.
+- Today, Build, Saved and cost per wear skip wishlist items.
+**Done when:** you paste a real store link, see the picture, set a budget that hides it, then "Bought it" moves it into your closet, and after deleting and reinstalling the app both lists come back from the backup.
+
+### M8 — AI suggestions (on-device)
+- Apple Foundation Models, on the phone, no cloud. Needs Apple Intelligence turned on (your iPhone 17 has it).
+- The rules engine still builds the outfits (always complete, weather-aware, no repeats). The AI picks the best 3 from about 20 of them and writes one short line for each ("Navy coat keeps the bold sneakers in check").
+- That way the AI can't invent an item or hand back half an outfit.
+- No Apple Intelligence (friends' older phones, or the model is still downloading): Today quietly uses the rules, like now.
+- Setting to switch AI picks on or off.
+**Done when:** Today shows 3 AI-picked outfits with a reason each on your iPhone, and with AI turned off in Settings you get the rule-based ones.
+
+### M9 — Inspiration folder
+- Import outfit photos from Photos (several at once), tag them with styles, browse them by style.
+- Photos are shrunk to about 1200 px JPEG to save space.
+- Supabase migration `supabase/m9_inspiration.sql`: new `inspirations` table with the same row security and newest-wins rule as the others; photos go in your existing private folder.
+- Optional extra (decide later): "Closest from my closet" uses the photo's main colors to suggest a matching outfit.
+**Done when:** you import 5 photos, tag them, filter by a style, and they come back after a reinstall.
+
+### Not in v2
+- A "times worn before Fitted" field (would need a migration; say if you want it in M6).
+- Reading prices from store pages, share extension, sending photos to the AI.

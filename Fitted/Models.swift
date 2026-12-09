@@ -83,6 +83,22 @@ final class Item: SoftDeletable {
     var categoryValue: ClothingCategory { ClothingCategory(rawValue: category) ?? .top }
     var warmthValue: Warmth { Warmth(rawValue: warmth) ?? .mid }
     var label: String { name ?? "\(ColorInfo.name(colorHex)) \(categoryValue.title)" }
+
+    /// Price paid divided by times worn. Nil without a price or before the first wear.
+    static func costPerWear(price: Double?, wears: Int) -> Double? {
+        guard let price, wears > 0 else { return nil }
+        return price / Double(wears)
+    }
+
+    /// Closet sort key, highest first: priced but never worn, then cost per wear, then no price.
+    static func costPerWearRank(price: Double?, wears: Int) -> Double {
+        guard price != nil else { return -1 }
+        return costPerWear(price: price, wears: wears) ?? .infinity
+    }
+
+    static func money(_ amount: Double) -> String {
+        amount.formatted(.currency(code: Locale.current.currency?.identifier ?? "USD"))
+    }
 }
 
 @Model
@@ -150,5 +166,10 @@ final class WearLog: SoftDeletable {
         self.wornOn = .now
         self.updatedAt = .now
         self.isDirty = true
+    }
+
+    /// Times each item was worn. Deleted logs don't count.
+    static func wearCounts(_ logs: [WearLog]) -> [UUID: Int] {
+        logs.filter { $0.deletedAt == nil }.flatMap(\.itemIDs).reduce(into: [:]) { $0[$1, default: 0] += 1 }
     }
 }

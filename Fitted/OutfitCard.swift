@@ -15,6 +15,7 @@ struct OutfitCard: View {
     @State private var creating = false
     @State private var source: Image?
     @State private var saveFailed = false
+    @State private var wears = 0 // haptic trigger
 
     private var render: UIImage? { outfit.renderFile.flatMap(ImageStore.load) }
 
@@ -38,10 +39,10 @@ struct OutfitCard: View {
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 } else {
-                    FlatLayView(items: pieces).frame(height: 320)
+                    FlatLayView(items: pieces).frame(height: 320).lookPanel()
                 }
             } else {
-                FlatLayView(items: pieces).frame(height: 320)
+                FlatLayView(items: pieces).frame(height: 320).lookPanel()
             }
 
             if !Outfit.isComplete(Set(pieces.map(\.categoryValue))) {
@@ -50,14 +51,21 @@ struct OutfitCard: View {
                     .foregroundStyle(.secondary)
             } else {
                 HStack {
-                    Button(worn ? "Worn Today ✓" : "Wearing This") {
+                    Button {
                         context.insert(WearLog(itemIDs: outfit.itemIDs))
+                        wears += 1
+                        Sound.done.play()
+                    } label: {
+                        Label(worn ? "Worn Today" : "Wearing This", systemImage: worn ? "checkmark" : "hanger")
+                            .contentTransition(.symbolEffect(.replace))
                     }
-                    .buttonStyle(.borderedProminent) // keeps the tap on the button, not the whole row
+                    .buttonStyle(InkButtonStyle()) // keeps the tap on the button, not the whole row
                     .disabled(worn)
+                    .haptic(.success, trigger: wears)
                     if supportsAI {
                         Button(outfit.renderFile == nil ? "AI Picture" : "New AI Picture", action: createPicture)
                             .buttonStyle(.bordered)
+                            .controlSize(.large)
                     }
                 }
             }

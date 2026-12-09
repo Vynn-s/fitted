@@ -11,8 +11,10 @@ struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @AppStorage("city") private var city = ""
     @AppStorage("noRepeatDays") private var noRepeatDays = 3
-    @AppStorage("accent") private var accent = "Blue"
+    @AppStorage("accent") private var accent = "Red"
     @AppStorage("aiPicks") private var aiPicks = true
+    @AppStorage("sounds") private var sounds = true
+    @AppStorage("haptics") private var haptics = true
     @State private var typedCity = "" // saved on close, so weather isn't fetched for every keystroke
 
     var body: some View {
@@ -36,6 +38,12 @@ struct SettingsView: View {
                     Toggle("AI Picks", systemImage: "sparkles", isOn: $aiPicks)
                 } footer: {
                     Text(aiFooter)
+                }
+                Section {
+                    Toggle("Sounds", systemImage: "speaker.wave.2", isOn: $sounds)
+                    Toggle("Haptics", systemImage: "iphone.radiowaves.left.and.right", isOn: $haptics)
+                } footer: {
+                    Text("Sounds stay quiet when your iPhone is on silent.")
                 }
                 Picker("Accent color", selection: $accent) {
                     ForEach(accentColors.keys.sorted(), id: \.self) { name in

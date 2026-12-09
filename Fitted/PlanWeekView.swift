@@ -65,7 +65,7 @@ struct PlanWeekView: View {
     }
 }
 
-/// Pick one outfit for a day: suggestions for that day's weather, shuffled until it's right.
+/// Pick one outfit for a day: suggestions for that day's weather, or built by hand.
 struct DayPlanner: View {
     let date: Date
     let high: Double?
@@ -85,6 +85,8 @@ struct DayPlanner: View {
     @State private var pieces: [Item] = []
     @State private var shuffles = 0
     @State private var planned = 0 // haptic trigger
+    @State private var building = false
+    @State private var selection: [ClothingCategory: UUID] = [:]
 
     private var day: String { TodaySnapshot.today(date) }
     private var plan: PlannedDay? { PlannedDay.current(plans, day: day) }
@@ -92,36 +94,31 @@ struct DayPlanner: View {
     var body: some View {
         List {
             Section {
-                Picker("Style", selection: $style) {
-                    ForEach(allStyles(customStyles), id: \.self) { Text($0) }
+                Picker("Mode", selection: $building) {
+                    Text("Suggest").tag(false)
+                    Text("Build").tag(true)
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
+            }
+            Section {
+                if !building {
+                    Picker("Style", selection: $style) {
+                        ForEach(allStyles(customStyles), id: \.self) { Text($0) }
+                    }
                 }
                 if let high { LabeledContent("Weather", value: PlanWeekView.temperature(high)) }
             }
-            Section {
-                if pieces.isEmpty {
-                    ContentUnavailableView("No \(style) outfit", systemImage: "tshirt",
-                                           description: Text("Add shoes plus a top and bottom tagged \(style) in the Closet."))
-                } else {
-                    FlatLayView(items: pieces).frame(height: 320)
-                        .id(pieces.map(\.id))
-                        .transition(reduceMotion ? AnyTransition.opacity : AnyTransition(.blurReplace))
-                        .lookPanel()
-                        .listRowInsets(EdgeInsets())
-                }
+            if building {
+                OutfitBuilder(selection: $selection, height: 320)
+            } else {
+                suggestion
+                Section { planButton }
             }
-            Section {
-                Button {
-                    save()
-                } label: {
-                    Label(isPlanned ? "Planned" : "Plan This", systemImage: isPlanned ? "checkmark" : "calendar.badge.plus")
-                        .contentTransition(.symbolEffect(.replace))
-                }
-                .buttonStyle(InkButtonStyle())
-                .disabled(pieces.isEmpty || isPlanned)
-                .listRowInsets(EdgeInsets())
-                .listRowBackground(Color.clear)
-                .listRowSeparator(.hidden)
-                if plan != nil {
+            if plan != nil {
+                Section {
                     Button("Remove Plan", role: .destructive) {
                         plan?.softDelete()
                         dismiss()
@@ -135,7 +132,11 @@ struct DayPlanner: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Button("Shuffle", systemImage: "shuffle", action: shuffle).disabled(style.isEmpty)
+                if building {
+                    Button(isPlanned ? "Planned" : "Plan", action: save).disabled(!canPlan)
+                } else {
+                    Button("Shuffle", systemImage: "shuffle", action: shuffle).disabled(style.isEmpty)
+                }
             }
         }
         .haptic(.selection, trigger: shuffles)
@@ -151,6 +152,44 @@ struct DayPlanner: View {
             }
         }
         .onChange(of: style) { old, _ in if !old.isEmpty { shuffle() } }
+        // Build starts from the outfit on screen; what's built carries back to Suggest.
+        .onChange(of: building) { _, now in
+            if now { selection = Dictionary(pieces.map { ($0.categoryValue, $0.id) }, uniquingKeysWith: { a, _ in a }) }
+        }
+        .onChange(of: selection) { _, new in if building { pieces = OutfitBuilder.pieces(new, from: items) } }
+    }
+
+    private var suggestion: some View {
+        Section {
+            if pieces.isEmpty {
+                ContentUnavailableView("No \(style) outfit", systemImage: "tshirt",
+                                       description: Text("Add shoes plus a top and bottom tagged \(style) in the Closet."))
+            } else {
+                FlatLayView(items: pieces).frame(height: 320)
+                    .id(pieces.map(\.id))
+                    .transition(reduceMotion ? AnyTransition.opacity : AnyTransition(.blurReplace))
+                    .lookPanel()
+                    .listRowInsets(EdgeInsets())
+            }
+        }
+    }
+
+    private var planButton: some View {
+        Button {
+            save()
+        } label: {
+            Label(isPlanned ? "Planned" : "Plan This", systemImage: isPlanned ? "checkmark" : "calendar.badge.plus")
+                .contentTransition(.symbolEffect(.replace))
+        }
+        .buttonStyle(InkButtonStyle())
+        .disabled(!canPlan)
+        .listRowInsets(EdgeInsets())
+        .listRowBackground(Color.clear)
+        .listRowSeparator(.hidden)
+    }
+
+    private var canPlan: Bool {
+        !isPlanned && Outfit.isComplete(Set(pieces.map(\.categoryValue)))
     }
 
     private var isPlanned: Bool {

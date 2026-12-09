@@ -1,10 +1,17 @@
 import Supabase
 import SwiftUI
 
+/// The app's one accent color, picked in Settings.
+let accentColors: [String: Color] = [
+    "Blue": .blue, "Indigo": .indigo, "Purple": .purple, "Pink": .pink,
+    "Red": .red, "Orange": .orange, "Green": .green, "Teal": .teal,
+]
+
 struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @AppStorage("city") private var city = ""
     @AppStorage("noRepeatDays") private var noRepeatDays = 3
+    @AppStorage("accent") private var accent = "Blue"
     @State private var typedCity = "" // saved on close, so weather isn't fetched for every keystroke
 
     var body: some View {
@@ -23,6 +30,11 @@ struct SettingsView: View {
                     Stepper("Rest worn clothes: \(noRepeatDays) days", value: $noRepeatDays, in: 0...14)
                 } footer: {
                     Text("Today skips what you wore recently, unless there is nothing else.")
+                }
+                Picker("Accent color", selection: $accent) {
+                    ForEach(accentColors.keys.sorted(), id: \.self) { name in
+                        Label(name, systemImage: "circle.fill").tint(accentColors[name]).tag(name)
+                    }
                 }
             }
             .navigationTitle("Settings")

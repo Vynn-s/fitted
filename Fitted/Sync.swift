@@ -16,6 +16,7 @@ let signInRedirect = URL(string: "fitted://login-callback")!
 final class Sync {
     static let shared = Sync()
     private(set) var isRunning = false
+    private(set) var photosDownloaded = 0
     var lastError: String?
 
     private let defaults = UserDefaults.standard
@@ -164,7 +165,7 @@ final class Sync {
             guard !FileManager.default.fileExists(atPath: url.path(percentEncoded: false)),
                   let data = try? await supabase.storage.from("images").download(path: "\(folder)/\(file)")
             else { continue }
-            try? data.write(to: url, options: .atomic)
+            if (try? data.write(to: url, options: .atomic)) != nil { photosDownloaded += 1 }
         }
     }
 

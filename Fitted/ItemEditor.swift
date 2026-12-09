@@ -22,7 +22,7 @@ struct ItemDraft {
         isNeutral = ColorInfo.guessNeutral(cutout.hex)
     }
 
-    init(item: Item) {
+    @MainActor init(item: Item) {
         image = ImageStore.load(item.imageFile)
         category = item.categoryValue
         colorHex = item.colorHex
